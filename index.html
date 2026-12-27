@@ -145,6 +145,23 @@ main{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}#treeSce
 @media (max-width:700px) and (orientation:portrait), (pointer:coarse) and (orientation:portrait) and (max-width:1000px){
  #gameFrame main,#gameFrame main:has(#familyTree:not([hidden])){position:absolute;inset:106px 0 70px;height:auto;padding:0}
 }
+/* Family geometry: portrait anchors, one relationship line and one junction. */
+#gameFrame #treeScene{display:block;min-width:0!important;max-width:none;gap:0;isolation:isolate}
+#gameFrame #couple{display:contents}
+#gameFrame #familyTree{position:absolute;inset:0;width:100%;height:100%;min-width:0;margin:0;pointer-events:none}
+#gameFrame #treeLines{position:absolute;inset:0;pointer-events:none;z-index:0}
+#gameFrame .treeSegment{position:absolute;background:#b9b9ba;border-radius:1px}
+#gameFrame .treeRelationship{position:absolute;width:0;height:0;z-index:1}
+#gameFrame .treeHeart{position:absolute;left:0;bottom:6px;transform:translateX(-50%);color:#bf6574;font-size:19px;line-height:1;background:white;padding:0 3px}
+#gameFrame .treeRelationshipText{position:absolute;left:0;top:7px;transform:translateX(-50%);white-space:nowrap;font-size:10px;color:#777;background:#fff;padding:1px 3px}
+#gameFrame #treeScene .treeCard,#gameFrame #partnerSlot{position:absolute;z-index:2;width:144px!important;min-width:0!important;max-width:144px!important;padding:0;margin:0;text-align:center;pointer-events:auto;background:transparent;border:0;border-radius:0}
+#gameFrame #partnerSlot .treeCard{position:relative;left:0!important;top:0!important;display:block}
+#gameFrame #treeScene .treeCard>svg,#gameFrame #treeScene .treeCard .portrait{display:block;width:100px!important;height:100px!important;margin:0 auto;border:1px solid #e8e8e8;border-radius:50%;background:#f4f4f4;overflow:hidden}
+#gameFrame #treeScene .treeCard h1,#gameFrame #treeScene .treeCard strong{font-size:19px;line-height:1.12;margin:8px 0 3px;overflow-wrap:anywhere;display:block}
+#gameFrame #treeScene .treeCard small,#gameFrame #treeScene .treeCard>.muted{display:block;font-size:12px;line-height:1.22}
+#gameFrame #treeScene .treeCard .rates{display:grid;grid-template-columns:1fr;gap:4px;margin-top:8px;font-size:10px;line-height:1.1}
+#gameFrame #treeScene .treeCard .rates b{font-size:13px;line-height:1.15;margin-top:2px;overflow-wrap:anywhere}
+#gameFrame .treeFold{position:absolute;z-index:3;pointer-events:auto;width:144px;max-width:144px;padding:4px 5px;margin:0;font-size:10px;background:white}
 </style><div id="gameFrame"><header><div><b id="date"></b><div class="muted">1 месяц = 5 секунд</div><div id="pauseState" class="pause-state" hidden>Ⅱ ИГРА НА ПАУЗЕ</div></div><details><summary>Меню</summary><div id="vkSaveStatus" class="muted" role="status">Загрузка…</div><button id="manualSave">Сохранить</button><button id="newGame">Новая игра</button><button id="testToggle">Тест</button><section id="testTools" hidden><label>Возраст: <output id="testAge">18</output><br><input id="ageSlider" type="range" min="1" max="100" value="18"></label><button id="spawn">Новое событие</button></section></details><div class="balanceTop"><span>Баланс ↗</span><b id="cash"></b></div><button id="pause" aria-label="Пауза">Ⅱ</button></header><main><div id="treeScene"><div class="couple" id="couple"><section class="person"><div class="portrait"><svg viewBox="0 0 128 128"><path d="M22 128V111Q25 88 64 87Q103 88 106 111V128" fill="#8da9bc" stroke="#41454a" stroke-width="2.5"/><path d="M53 80V95Q64 104 75 95V80" fill="#edc4a4" stroke="#41454a" stroke-width="2"/><rect x="37" y="25" width="54" height="62" rx="25" fill="#f2cdb0" stroke="#41454a" stroke-width="2.5"/><path d="M36 49Q25 14 63 13Q98 13 92 48L82 31Q59 44 43 32Z" fill="#70533f" stroke="#41454a" stroke-width="2.5"/><circle cx="52" cy="55" r="3" fill="#000"/><circle cx="76" cy="55" r="3" fill="#000"/><path d="M57 70Q64 75 71 70" fill="none" stroke="#41454a" stroke-width="2" stroke-linecap="round"/></svg></div><h1 id="personName">Алекс</h1><div class="muted" id="age"></div><div class="muted" id="job">Без работы</div><div class="rates"><div class="green">Доход / месяц<b id="income"></b></div><div class="red">Расход / месяц<b id="expense"></b></div></div></section><div class="bond" id="bond" hidden><span>♥</span><small id="relationshipStatus"></small></div><div id="partnerSlot" hidden></div></div><div id="familyTree" hidden></div></div></main><div class="stats" id="statsPanel" hidden></div><div id="zoomControls" aria-label="Масштаб дерева"><button id="zoomOut" aria-label="Уменьшить">−</button><button id="zoomReset" aria-label="Сбросить масштаб">100%</button><button id="zoomIn" aria-label="Увеличить">+</button></div><aside id="eventStack" aria-label="Активные события"></aside><div class="notice" id="notice" hidden></div></div><script>
 const events=[['Карьера','Повышение','Начальник предлагает новую должность, но придётся работать больше.',[['Согласиться',0,180,40],['Отказаться',0,0,0]]],['Здоровье','Зубная боль','Алекс всю ночь не спал из-за больного зуба.',[['Посетить врача',-3500,0,0],['Отложить лечение',-900,0,0]]],['Абсурд','Голубь-бизнесмен','Голубь украл кошелёк Алекса. Сосед предлагает выкупить его за хлеб.',[['Купить хлеб',-150,0,0],['Смириться с потерей',-1200,0,0]]],['Финансы','Сломался холодильник','Продукты начинают подозрительно пахнуть.',[['Починить',-4500,0,0],['Купить новый',-18000,0,-15]]],['Карьера','Сокращение','Компания закрывает отдел Алекса.',[['Найти другую работу',-1500,-120,0],['Переучиться',-6000,220,0]]],['Абсурд','Культ картошки','Соседи предлагают вступить в общество поклонников картофеля.',[['Вступить и продавать картошку',-500,35,0],['Вежливо отказаться',0,0,0]]],['Отношения','Старый друг','Друг приглашает Алекса в путешествие.',[['Поехать',-8500,0,0],['Остаться дома',0,0,0]]],['Финансы','Аренда дорожает','Хозяин квартиры поднимает плату.',[['Остаться',0,0,65],['Переехать',-7000,0,-30]]],['Абсурд','Кот захватил офис','Кот начальника назначен директором. Алекс получил предложение стать его помощником.',[['Принять предложение',0,90,20],['Не участвовать',0,0,0]]],['Жизнь','Неожиданное наследство','Дальний родственник оставил Алексу старый гараж.',[['Продать',18000,0,0],['Сдавать в аренду',-2500,70,0]]],['Здоровье','Профилактика','Врач советует заняться спортом.',[['Купить абонемент',-1800,0,12],['Гулять пешком',0,0,0]]],['Абсурд','Суп из принтера','Алекс случайно заказал промышленный принтер вместо мультиварки.',[['Вернуть заказ',-700,0,0],['Печатать меню на заказ',-2000,55,0]]]];
 let day=0,baseAge=18,cash=0,income=3000,expense=3000,paused=false,bag=[],timer,elapsed=0,dayPart=0;let interval=15,stats=[100,100,75,50];const statNames=["Здоровье","Энергия","Счастье","Карма"];const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
@@ -330,7 +347,80 @@ function spendingProfile(r){let l=r?(r.bills??={}):bills;let ranges={food:[5000,
 function expenseRows(r){let age=r?ageOf(r):baseAge+Math.floor(day/365),l=spendingProfile(r),owner=householdOwner(r),shared=owner!==r,h=housingCost(r),rows=age<18?[['Еда',Math.round(l.food*.45)],['Одежда',Math.round(l.clothing*.4)],['Проезд',Math.round(l.transport*.3)]]:[['Еда',l.food],['Одежда',l.clothing],['Проезд',l.transport],['Интернет',shared?0:l.internet],['Развлечения',l.leisure],['Уход за собой',l.care],[shared?'Жильё (оплачивает супруг)':h===5000?'Коммунальные услуги':h?'Аренда':'У родителей (временно)',shared?0:h]];let names={subscriptions:'Дополнительные подписки',pet:'Питомец',sport:'Спорт',pigeons:'Клуб голубей',work:'Рабочие расходы',business:'Бизнес',property:'Имущество'};for(let [k,v] of Object.entries(l))if(!['housing','food','transport','internet','clothing','leisure','care'].includes(k)&&v>0)rows.push([names[k]||k,v]);return rows}
 function livingCost(r){return expenseRows(r).reduce((a,x)=>a+x[1],0)}
 let familySignature='',selectedRelative=null;
-function drawFamily(){updateOccupations();descendants().forEach(r=>initRelative(r));let root=$('familyTree'),p=family.partner;$('bond').hidden=!p;$('relationshipStatus').textContent=p?({dating:'Встречаются',engaged:'Помолвлены',married:'В браке'})[p.status]:'';$('partnerSlot').hidden=!p;root.hidden=!p&&!family.children.length;if(!p)$('partnerSlot').replaceChildren();if(root.hidden){familySignature='';return}let sig=JSON.stringify([systems().firms.map(f=>firmNumbers(f).gross),systems().properties,p&&[p.name,p.status,p.job,effectiveSalary(p),livingCost(p),Math.floor((day-p.born)/365)],descendants().map(r=>[r.uid,r.name,r.job,effectiveSalary(r),livingCost(r),ageOf(r),r.fold,!!r.spouse])]);if(sig===familySignature)return;familySignature=sig;root.replaceChildren();let addRow=(people)=>{let row=document.createElement('div');row.className='familyrow';people.forEach(([r,id])=>{let age=Math.max(0,Math.floor((day-r.born)/365));let b=document.createElement('button');b.className='relative';b.innerHTML=`<svg viewBox="0 0 128 128">${agePortrait(r.gender,age)}</svg>`;let name=document.createElement('strong');name.textContent=r.name;b.append(name);let info=document.createElement('small');info.textContent=age===0?(day-r.born<30?'Новорождённый':Math.min(11,Math.floor((day-r.born)/30))+' мес.'):age+' лет';b.append(info);let occ=document.createElement('small');occ.textContent=occupation(r,age,id);b.append(occ);let pay=document.createElement('div');pay.className='rates';let personalIncome=effectiveSalary(r)+assetsIncome(r),personalExpense=livingCost(r);pay.innerHTML=`<div class="green">Доход / мес.<b>+${fmt(personalIncome)}</b></div><div class="red">Расход / мес.<b>−${fmt(personalExpense)}</b></div>`;b.append(pay);b.onclick=()=>openStats(id);row.append(b)});if(people[0][1]==='p'){$('partnerSlot').replaceChildren(...row.children)}else{row.classList.add('children');root.append(row)}};let line=()=>{let l=document.createElement('div');l.className='familyline';root.append(l)};if(p){addRow([[p,'p']])}if(family.children.length){line();function branch(r){let wrap=document.createElement('div');wrap.className='branch';let row=document.createElement('div');row.className='coupleBranch';let old=root.children.length;addRow([[r,r.uid],...(r.spouse?[[r.spouse,r.spouse.uid]]:[])]);row.append(root.lastElementChild);wrap.append(row);if(r.children.length){let b=document.createElement('button');b.className='foldBranch';b.textContent=r.fold?'Развернуть ветвь ('+r.children.length+')':'Свернуть ветвь';b.onclick=()=>{r.fold=!r.fold;familySignature='';drawFamily();save()};wrap.append(b);if(!r.fold){let kids=document.createElement('div');kids.className='branchKids';r.children.forEach(c=>kids.append(branch(c)));wrap.append(kids)}}return wrap}let branches=document.createElement('div');branches.className='branchKids';family.children.forEach(r=>branches.append(branch(r)));root.append(branches)}}
+function drawFamily(){
+ updateOccupations();const all=descendants();all.forEach(r=>initRelative(r));
+ const scene=$('treeScene'),root=$('familyTree'),p=family.partner;
+ const ageKey=r=>ageOf(r)===0?'m'+Math.min(11,Math.floor((day-r.born)/30)):ageOf(r);
+ let sig=JSON.stringify([systems().firms.map(f=>firmNumbers(f).gross),systems().properties,p&&[p.name,p.status,p.job,effectiveSalary(p),livingCost(p),ageKey(p)],all.map(r=>[r.uid,r.name,r.job,effectiveSalary(r),livingCost(r),ageKey(r),r.fold,r.status,r.spouse?.uid,r.children?.length])]);
+ if(sig===familySignature&&scene.dataset.treeReady)return;familySignature=sig;
+ const CARD=144,FACE=100,PAIR=188,ROW=268,GAP=34,PAD=18;
+ let lines=$('treeLines');if(!lines){lines=document.createElement('div');lines.id='treeLines';scene.prepend(lines)}
+ lines.replaceChildren();root.replaceChildren();$('partnerSlot').replaceChildren();$('bond').hidden=true;$('partnerSlot').hidden=!p;root.hidden=false;
+ // Each family unit has the blood relative on the left. Descendants' anchor
+ // points, rather than the bounding box of their future spouses, drive the links.
+ function layout(r,spouse,children,fold){
+   let childLayouts=fold?[]:children.map(child=>layout(child,child.spouse,child.children||[],child.fold));
+   let min=-CARD/2,max=(spouse?PAIR:0)+CARD/2,depth=0,center=spouse?PAIR/2:0;
+   let offsets=[],edge=0;
+   childLayouts.forEach((c,i)=>{let offset=i?edge+GAP-c.min:0; offsets.push(offset);edge=offset+c.max});
+   if(offsets.length){let shift=center-(offsets[0]+offsets[offsets.length-1])/2;
+     childLayouts.forEach((c,i)=>{offsets[i]+=shift;min=Math.min(min,offsets[i]+c.min);max=Math.max(max,offsets[i]+c.max);depth=Math.max(depth,1+c.depth)})}
+   return {r,spouse,children,fold,childLayouts,offsets,min,max,depth,center}
+ }
+ const plan=layout(null,p,family.children,false), origin=PAD-plan.min,width=plan.max-plan.min+PAD*2,height=plan.depth*ROW+247+PAD;
+ const old=scene._rootOffset;
+ scene.style.width=width+'px';scene.style.height=height+'px';scene.dataset.treeReady='1';
+ const newOffset={x:origin-width/2,y:PAD+FACE/2-height/2};
+ scene._rootOffset=newOffset;if(old&&stage==='play')scene.dispatchEvent(new CustomEvent('family-tree-layout',{detail:{dx:newOffset.x-old.x,dy:newOffset.y-old.y}}));
+ const relationNames={dating:'Встречаются',engaged:'Помолвлены',married:'В браке'};
+ function segment(x1,y1,x2,y2,kind='line'){
+   if(x1===x2&&y1===y2)return;
+   let d=document.createElement('div');d.className='treeSegment '+kind;
+   d.style.left=Math.min(x1,x2)+'px';d.style.top=Math.min(y1,y2)+'px';
+   if(y1===y2){d.style.width=Math.abs(x2-x1)+'px';d.style.height='2px'}
+   else{d.style.width='2px';d.style.height=Math.abs(y2-y1)+'px'}
+   lines.append(d)
+ }
+ function label(x,y,status){
+   let d=document.createElement('div');d.className='treeRelationship';d.style.left=x+'px';d.style.top=y+'px';
+   let heart=document.createElement('span');heart.className='treeHeart';heart.textContent='♥';d.append(heart);
+   let text=document.createElement('span');text.className='treeRelationshipText';text.textContent=relationNames[status]||'В отношениях';d.append(text);lines.append(d)
+ }
+ function card(r,id){
+   let age=ageOf(r),b=document.createElement('button');b.className='relative treeCard';b.dataset.personId=id;
+   b.innerHTML=`<svg viewBox="0 0 128 128">${agePortrait(r.gender,age)}</svg>`;
+   let name=document.createElement('strong');name.textContent=r.name;b.append(name);
+   let info=document.createElement('small');info.textContent=age===0?(day-r.born<30?'Новорождённый':Math.min(11,Math.floor((day-r.born)/30))+' мес.'):age+' лет';b.append(info);
+   let occ=document.createElement('small');occ.textContent=occupation(r,age,id);b.append(occ);
+   let pay=document.createElement('div');pay.className='rates';pay.innerHTML=`<div class="green">Доход / мес.<b>+${fmt(effectiveSalary(r)+assetsIncome(r))}</b></div><div class="red">Расход / мес.<b>−${fmt(livingCost(r))}</b></div>`;b.append(pay);
+   b.onclick=()=>openStats(id);return b
+ }
+ function position(el,x,y){el.style.left=(x-CARD/2)+'px';el.style.top=y+'px'}
+ function render(unit,x,y,isRoot=false){
+   let r=unit.r,spouse=unit.spouse,mid=x+unit.center;
+   if(isRoot){let el=document.querySelector('#couple .person');el.classList.add('treeCard');position(el,x,y)}
+   else {let el=card(r,r.uid);position(el,x,y);root.append(el)}
+   if(spouse){
+     const sx=x+PAIR,b=card(spouse,isRoot?'p':spouse.uid);
+     if(isRoot){let slot=$('partnerSlot');position(slot,sx,y);slot.append(b)}
+     else{position(b,sx,y);root.append(b)}
+     segment(x+FACE/2,y+FACE/2,sx-FACE/2,y+FACE/2,'partnerLink');label(mid,y+FACE/2,spouse.status)
+   }
+   if(!isRoot&&unit.children.length){
+     let fold=document.createElement('button');fold.className='foldBranch treeFold';fold.textContent=unit.fold?'Развернуть ('+unit.children.length+')':'Свернуть ветвь';
+     position(fold,x,y+211);fold.onclick=()=>{r.fold=!r.fold;familySignature='';drawFamily();save()};root.append(fold)
+   }
+   if(!unit.childLayouts.length)return;
+   let top=y+ROW,anchors=unit.offsets.map(o=>x+o),from=spouse?y+FACE/2:y+231;
+   if(anchors.length===1){segment(mid,from,mid,top,'childLink')}
+   else{
+     const junction=top-29;segment(mid,from,mid,junction,'childLink');segment(anchors[0],junction,anchors[anchors.length-1],junction,'childLink');
+     anchors.forEach(ax=>segment(ax,junction,ax,top,'childLink'))
+   }
+   unit.childLayouts.forEach((child,i)=>render(child,anchors[i],top))
+ }
+ render(plan,origin,PAD,true)
+}
 
 
 const lifeScenes=[
@@ -546,7 +636,7 @@ $('newGame').onclick=()=>{
   fresh.interval=15;
   lastBody='';latestSave=null;lastCloudAttempt=0;
   $('statsPanel').hidden=true;statsTarget=null;selectedRelative=null;statsDrawDay=-1;wellbeingDay=-1;
-  $('familyTree').replaceChildren();$('partnerSlot').replaceChildren();
+  $('familyTree').replaceChildren();$('partnerSlot').replaceChildren();delete $('treeScene').dataset.treeReady; $('treeScene')._rootOffset=null;
   $('ageSlider').value=18;$('testAge').textContent=18;$('testTools').hidden=true;
   $('zoomReset').click();prev=performance.now();saveElapsed=0;
   enterGame(fresh);
@@ -586,6 +676,7 @@ addEventListener('pagehide',persistNow);addEventListener('family-vk-hide',()=>{p
 
 (()=>{const scene=$('treeScene'),main=document.querySelector('main'),out=$('zoomOut'),inc=$('zoomIn'),reset=$('zoomReset');let z=1,x=0,y=0,gesture=null,suppressUntil=0;const points=new Map();
  function paint(){scene.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(${z})`;reset.textContent=Math.round(z*100)+'%';out.disabled=z<=.35;inc.disabled=z>=2.5}
+ scene.addEventListener('family-tree-layout',e=>{x-=e.detail.dx*z;y-=e.detail.dy*z;paint()});
  function setZoom(v,anchor){let next=Math.max(.35,Math.min(2.5,v));if(anchor){let rect=main.getBoundingClientRect(),ax=anchor.x-rect.left-rect.width/2,ay=anchor.y-rect.top-rect.height/2,ratio=next/z;x=ax+(x-ax)*ratio;y=ay+(y-ay)*ratio}z=next;paint()}
  function begin(){let a=[...points.values()];if(a.length===1){gesture={mode:1,x:a[0].x,y:a[0].y,ox:x,oy:y,moved:false}}else if(a.length>=2){let mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};gesture={mode:2,mid,dist:Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),z,ox:x,oy:y,moved:true};main.classList.add('dragging')}}
  out.onclick=()=>setZoom(z-.1);inc.onclick=()=>setZoom(z+.1);reset.onclick=()=>{x=0;y=0;z=1;paint()};
