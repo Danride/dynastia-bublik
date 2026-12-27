@@ -407,15 +407,22 @@ $('newGame').onclick=()=>{
  if(booting||resetting||$('eventStack').children.length)return;
  let c=modal('Новая игра','Текущая династия и весь прогресс будут удалены. Начать заново?','Меню');
  const cancel=buttonTo(c,'Отмена',()=>{$('eventStack').replaceChildren();syncPause()});
- const ok=buttonTo(c,'Начать новую игру',async()=>{
+ buttonTo(c,'Начать новую игру',()=>{
   if(resetting)return;
-  if(window.familyVK.launched&&!cloudAllowed){c.previousElementSibling.textContent='Не удалось подключиться к VK. Перезапустите игру, чтобы безопасно начать заново.';return}
-  resetting=true;syncPause();for(const b of c.querySelectorAll('button'))b.disabled=true;const fresh=JSON.parse(pristine);fresh.savedAt=Math.max(Date.now(),lastStamp+1,syncedStamp+1);
-  try{
-   if(cloudAllowed){if(cloudTask)await cloudTask;status('Создание нового сохранения VK…');await writeCloud(fresh)}
-   if(!localWrite(fresh)&&!cloudAllowed)throw Error('local write failed');
-   location.reload();
-  }catch(e){resetting=false;for(const b of c.querySelectorAll('button'))b.disabled=false;c.previousElementSibling.textContent='Не удалось сохранить новую игру. Старый прогресс не удалён. Попробуйте ещё раз.';syncPause()}
+  // Reset the running simulation immediately; VK synchronization is background-only.
+  const fresh=JSON.parse(pristine);
+  fresh.savedAt=Math.max(Date.now(),lastStamp+1,syncedStamp+1);
+  fresh.interval=10+Math.random()*20;
+  lastBody='';latestSave=null;lastCloudAttempt=0;
+  $('statsPanel').hidden=true;statsTarget=null;selectedRelative=null;statsDrawDay=-1;
+  $('familyTree').replaceChildren();$('partnerSlot').replaceChildren();
+  $('ageSlider').value=18;$('testAge').textContent=18;$('testTools').hidden=true;
+  $('zoomReset').click();prev=performance.now();saveElapsed=0;
+  enterGame(fresh);
+  if(!cloudAllowed){status(storageOK?'Новая игра · сохранено на устройстве':'Новая игра · сохранение недоступно');return}
+  // A prior write may still be running; never write to two VK slots concurrently.
+  if(cloudTask)void cloudTask.then(()=>{if(latestSave?.savedAt>syncedStamp)void flushCloud()});
+  else void flushCloud();
  });
 };
 let archive=document.createElement('button');archive.textContent='История рода';archive.onclick=()=>{let c=modal('История рода','Родственников: '+(1+!!family.partner+descendants().length),'Архив');for(let e of (family.history||[]).slice(-60).reverse()){let p=document.createElement('p');p.textContent=new Date(Date.UTC(2027,0,1+e.day)).getUTCFullYear()+' · '+e.text;c.append(p)}let b=document.createElement('button');b.textContent='Закрыть';b.onclick=()=>{$('eventStack').replaceChildren();syncPause()};c.append(b)};document.querySelector('details').append(archive);function enterGame(x){
