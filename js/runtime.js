@@ -1,5 +1,14 @@
+// Accrue the displayed monthly amounts over the actual calendar month's days.
+function advanceGameDays(n){
+ for(let k=0;k<n;k++){
+  const date=gameDate(),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+  cash+=(familyIncome()-familyExpense())/days;
+  day++;daily();dailyRelatives();timelineStep(1);
+ }
+ expense=livingCost(null);
+}
 void startup();
-let prev=performance.now(),saveElapsed=0;setInterval(()=>{let now=performance.now(),dt=Math.min(1,(now-prev)/1000);prev=now;if(booting||resetting||document.hidden||window.familyVK.hidden||paused||document.querySelector('details').open||$('eventStack').children.length)return;elapsed+=dt;dayPart+=dt*6;let n=Math.floor(dayPart);if(n){dayPart-=n;day+=n;expense=livingCost(null);cash+=n*(familyIncome()-familyExpense())/30;for(let k=0;k<n;k++){daily();dailyRelatives()}timelineStep(n)}dynastyStep();if(elapsed>=interval){elapsed=0;interval=newEventInterval();show()}draw();saveElapsed+=dt;if(saveElapsed>=1){saveElapsed=0;save()}},100);function persistNow(){if(booting||resetting)return;save();if(cloudAllowed){if(cloudTask)void cloudTask.then(ok=>{if(ok&&!resetting&&latestSave?.savedAt>syncedStamp)void flushCloud()});else void flushCloud()}}
+let prev=performance.now(),saveElapsed=0;setInterval(()=>{let now=performance.now(),dt=Math.min(1,(now-prev)/1000);prev=now;if(booting||resetting||document.hidden||window.familyVK.hidden||paused||document.querySelector('details').open||$('eventStack').children.length)return;elapsed+=dt;dayPart+=dt*6;let n=Math.floor(dayPart);if(n){dayPart-=n;advanceGameDays(n)}dynastyStep();if(elapsed>=interval){elapsed=0;interval=newEventInterval();show()}draw();saveElapsed+=dt;if(saveElapsed>=1){saveElapsed=0;save()}},100);function persistNow(){if(booting||resetting)return;save();if(cloudAllowed){if(cloudTask)void cloudTask.then(ok=>{if(ok&&!resetting&&latestSave?.savedAt>syncedStamp)void flushCloud()});else void flushCloud()}}
 setInterval(()=>{if(!booting&&!resetting&&cloudAllowed&&latestSave&&latestSave.savedAt>syncedStamp&&Date.now()-lastCloudAttempt>=4000)void flushCloud()},1000);
 addEventListener('pagehide',persistNow);addEventListener('family-vk-hide',()=>{persistNow();syncPause()});addEventListener('family-vk-restore',()=>{prev=performance.now();syncPause();draw()});document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)persistNow()});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('statsPanel').hidden=true});
 

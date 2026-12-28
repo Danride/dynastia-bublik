@@ -36,7 +36,7 @@ drawStats=function(){
  panel.querySelector('strong').textContent=personLabel(r);panel.querySelector('small').textContent=age+' лет · '+(r?occupation(r,age,personId(r)):job);
  const details=panel.querySelector('.profileDetails');details.children[0].textContent=p.trait+' · '+p.interest;details.children[1].textContent=educationName(r);
  panel.querySelector('.modalClose').onclick=()=>panel.hidden=true;panel.querySelector('.profileAction').onclick=()=>educationMenu(personId(r));
- const detail=panel.querySelector('.expenseDetail');detail.hidden=!panel.dataset.expanded;for(const [name,value] of expenseRows(r)){const row=document.createElement('div');row.className='statline';const a=document.createElement('span'),b=document.createElement('b');a.textContent=name;b.textContent=fmt(value);row.append(a,b);detail.append(row)}
+ const detail=panel.querySelector('.expenseDetail');detail.hidden=!panel.dataset.expanded;const period=document.createElement('div');period.className='muted';period.style.padding='6px 0';period.textContent='Расходы на '+gameDate().toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});detail.append(period);for(const [name,value] of expenseRows(r)){const row=document.createElement('div');row.className='statline';const a=document.createElement('span'),b=document.createElement('b');a.textContent=name;b.textContent=fmt(value);row.append(a,b);detail.append(row)}
  panel.querySelector('.expenseToggle').onclick=()=>{detail.hidden=!detail.hidden;if(detail.hidden)delete panel.dataset.expanded;else panel.dataset.expanded='1'};panel.scrollTop=scroll
 };
 const baseOpenProfile=openStats;openStats=function(id){if(id!==statsTarget)delete $('statsPanel').dataset.expanded;baseOpenProfile(id)};

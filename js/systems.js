@@ -40,8 +40,20 @@ function householdId(r){if(r&&personAge(r)<18){let parent=descendants().find(x=>
 function householdPeople(id){return personList().filter(([k,r])=>householdId(r)===id).map(([k,r])=>r)}
 function ownedHome(id){return systems().properties.find(a=>a.use==='home'&&a.owner===id)}
 function housingInfo(id){let a=ownedHome(id),rent=systems().housing[id];if(a){let d=propertyCatalog.find(x=>x[0]===a.type);return {label:d[1]+' · своё жильё',capacity:d[3],cost:d[4]}}if(rent){let d=propertyCatalog.find(x=>x[0]===rent);if(d)return {label:d[1]+' · аренда',capacity:d[3],cost:d[5]}}let r=eventPerson(id),age=personAge(r),l=housingLedger(r),old=l.housing||0;return old===5000?{label:'Собственная квартира (старое сохранение)',capacity:4,cost:monthlyCost(5000)}:old>=20000||age>=25?{label:'Арендованная квартира',capacity:3,cost:monthlyCost(old>=20000?Math.min(40000,old):20000)}:{label:'У родителей',capacity:2,cost:0}}
+// Monthly spending is deterministic within a calendar month, including after reload.
+// One persisted seed per person keeps relatives' shopping habits independent.
+const variableExpenseRates={'Еда':.15,'Одежда':.40,'Проезд':.20,'Развлечения':.35,'Уход за собой':.25};
+function gameDate(d=day){return new Date(Date.UTC(2027,0,1+d))}
+function expenseMonth(d=day){const date=gameDate(d);return date.getUTCFullYear()*12+date.getUTCMonth()}
+function monthlyExpenseFactor(p,label,month=expenseMonth()){
+ const variation=variableExpenseRates[label];if(!variation)return 1;
+ p.expenseSeed??=Math.floor(Math.random()*4294967296);
+ let x=(p.expenseSeed^Math.imul(month,0x9e3779b1)^Math.imul(Object.keys(variableExpenseRates).indexOf(label)+1,0x85ebca6b))>>>0;
+ x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);x=(x^(x>>>16))>>>0;
+ return 1+variation*(x/4294967295*2-1);
+}
 const previousRows=expenseRows;
-expenseRows=function(r){let id=personId(r),h=householdId(r),p=profile(r),rows=previousRows(r).filter(([n])=>!['Коммунальные услуги','Аренда','У родителей (временно)','Жильё (оплачивает супруг)'].includes(n));let rules=traitRules[p.trait];rows=rows.map(([n,v])=>[n,['Еда','Одежда','Развлечения','Уход за собой'].includes(n)?Math.round(v*rules.cost):v]);rows=rows.map(([n,v])=>[n,monthlyCost(v)]);if(id===h){let hi=housingInfo(h);rows.push([hi.label,hi.cost]);}else if(personAge(r)>=18)rows.push(['Жильё (общий бюджет)',0]);if(p.study)rows.push(['Обучение',educationCatalog.find(e=>e[0]===p.study.type)[3]]);else if(personAge(r)>=7&&personAge(r)<18)rows.push(['Школа',monthlyCost(personAge(r)<12?2200:3500)]);for(let a of systems().properties)if(a.owner===id&&a.use!=='home'){let d=propertyCatalog.find(x=>x[0]===a.type);rows.push(['Содержание: '+d[1],d[4]])}for(let f of systems().firms)if(f.owner===id){let b=firmNumbers(f);rows.push(['Расходы: '+firmType(f)[1],b.cost+b.wages])}return rows};
+expenseRows=function(r){let id=personId(r),h=householdId(r),p=profile(r),rows=previousRows(r).filter(([n])=>!['Коммунальные услуги','Аренда','У родителей (временно)','Жильё (оплачивает супруг)'].includes(n));let rules=traitRules[p.trait];rows=rows.map(([n,v])=>[n,['Еда','Одежда','Развлечения','Уход за собой'].includes(n)?Math.round(v*rules.cost):v]);const month=expenseMonth();rows=rows.map(([n,v])=>[n,Math.round(monthlyCost(v)*monthlyExpenseFactor(p,n,month))]);if(id===h){let hi=housingInfo(h);rows.push([hi.label,hi.cost]);}else if(personAge(r)>=18)rows.push(['Жильё (общий бюджет)',0]);if(p.study)rows.push(['Обучение',educationCatalog.find(e=>e[0]===p.study.type)[3]]);else if(personAge(r)>=7&&personAge(r)<18)rows.push(['Школа',monthlyCost(personAge(r)<12?2200:3500)]);for(let a of systems().properties)if(a.owner===id&&a.use!=='home'){let d=propertyCatalog.find(x=>x[0]===a.type);rows.push(['Содержание: '+d[1],d[4]])}for(let f of systems().firms)if(f.owner===id){let b=firmNumbers(f);rows.push(['Расходы: '+firmType(f)[1],b.cost+b.wages])}return rows};
 function firmType(f){return firmCatalog.find(d=>d[0]===f.type)}
 function firmRolePay(f,i){return Math.round((i===0?30000:24000)*(1+.12*(f.level-1)))}
 function externalWorker(f,id){return f.externalStaff?.[id]||null}
