@@ -1010,6 +1010,95 @@ show=function(idx){
  return _showLifeBase(idx);
 };
 
+
+/* Business UI based on supplied four-screen SVG reference. */
+(function(){
+ const css=document.createElement('style');css.textContent=`
+ .businessUI{width:min(560px,calc(100vw - 28px));max-height:min(86dvh,900px);overflow:auto;padding:22px 18px 92px;background:#fff;color:#111;border-radius:22px}
+ .businessUI .buHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+ .businessUI .buBrand{font-size:11px;letter-spacing:2px;font-weight:800}
+ .businessUI .buTitle{font-size:29px;font-weight:800;margin:8px 0 3px}
+ .businessUI .buSub{font-size:12px;color:#858585;margin-bottom:20px}
+ .businessUI .buHero{background:#111;color:#fff;border-radius:16px;padding:20px;margin:12px 0 20px}
+ .businessUI .buHero small{display:block;color:#ccc;font-size:11px}
+ .businessUI .buHero strong{display:block;font-size:29px;margin:8px 0}
+ .businessUI .buGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 22px}
+ .businessUI .buMetric,.businessUI .buCard{border:1px solid #e5e5e5;border-radius:14px;padding:13px;background:#fff}
+ .businessUI .buMetric small,.businessUI .buCard small{display:block;color:#858585;font-size:11px}
+ .businessUI .buMetric b{display:block;font-size:19px;margin-top:5px}
+ .businessUI .buSection{font-weight:750;font-size:16px;margin:20px 0 10px}
+ .businessUI .buCard{margin:8px 0;display:flex;align-items:center;gap:12px}
+ .businessUI .buIcon{width:42px;height:42px;border-radius:10px;background:#f2f2f2;display:grid;place-items:center;font-size:19px;flex-shrink:0}
+ .businessUI .buCardMain{min-width:0;flex:1}
+ .businessUI .buCard b{font-size:13px}
+ .businessUI .buCard strong{display:block;text-align:right;font-size:14px;white-space:nowrap}
+ .businessUI .buCard button{font-size:12px;padding:8px 10px;margin-top:6px}
+ .businessUI button{border:1px solid #e5e5e5;border-radius:10px;background:#fff;color:#111;padding:10px 12px}
+ .businessUI button:disabled{opacity:.35}
+ .businessUI .buPrimary{background:#111;color:white;border-color:#111}
+ .businessUI .buTabs{position:sticky;bottom:-92px;margin:22px -18px -92px;padding:9px 10px max(9px,env(safe-area-inset-bottom));background:#fff;border:1px solid #e5e5e5;border-radius:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+ .businessUI .buTabs button{border:0;background:#fff;padding:10px 3px;font-size:10px;color:#777}
+ .businessUI .buTabs button.active{background:#f1f1f1;color:#111;font-weight:750}
+ .businessUI .buSearch{width:100%;padding:13px;border:0;border-radius:12px;background:#f3f3f3;margin:8px 0 16px}
+ .businessUI .buRange{display:flex;justify-content:space-between;gap:8px;align-items:center}
+ .businessUI .buRow{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #e8e8e8;font-size:12px}
+ .businessUI .buChart{height:150px;display:flex;align-items:end;gap:12px;padding:18px 10px 4px;border:1px solid #e5e5e5;border-radius:14px}
+ .businessUI .buBar{flex:1;display:flex;gap:4px;align-items:end;height:100%}
+ .businessUI .buBar i{display:block;flex:1;border-radius:5px 5px 0 0;background:#111;min-height:3px}
+ .businessUI .buBar i:last-child{background:#ccc}
+ @media(max-width:480px){.businessUI{width:calc(100vw - 20px);padding:18px 14px 90px}.businessUI .buTabs{margin-left:-14px;margin-right:-14px}.businessUI .buTitle{font-size:27px}}
+ `;document.head.append(css)
+})();
+const _timelineForFinance=timelineStep;
+timelineStep=function(n){
+ _timelineForFinance(n);
+ const s=systems(),month=Math.floor(day/30);
+ s.financeHistory??=[];
+ if(!s.financeHistory.length||s.financeHistory[s.financeHistory.length-1].month!==month){
+  const gross=s.firms.reduce((v,f)=>v+firmNumbers(f).gross,0);
+  const costs=s.firms.reduce((v,f)=>{const x=firmNumbers(f);return v+x.cost+x.wages},0);
+  s.financeHistory.push({month,gross,costs,net:gross-costs});
+  if(s.financeHistory.length>12)s.financeHistory.shift();
+ }
+};
+function businessMenu(tab='overview',filter=''){
+ const sys=systems(),firms=sys.firms,nums=firms.map(f=>({f,d:firmType(f),n:firmNumbers(f)}));
+ const totals=nums.reduce((a,x)=>({gross:a.gross+x.n.gross,cost:a.cost+x.n.cost+x.n.wages,net:a.net+x.n.net,staff:a.staff+Object.keys(x.f.staff).length}),{gross:0,cost:0,net:0,staff:0});
+ const c=menu('BUREAU / BUSINESS','','Бизнес'),card=c.parentElement;
+ card.classList.add('businessUI');c.classList.add('businessBody');c.replaceChildren();
+ const head=document.createElement('div');head.className='buHead';head.innerHTML='<span class="buBrand">BUREAU / BUSINESS</span><button aria-label="Закрыть">×</button>';head.querySelector('button').onclick=managementClose;c.append(head);
+ const titles={overview:['Обзор','Главное о ваших активах и результатах'],catalog:['Каталог','Предприятия разных масштабов и направлений'],businesses:['Предприятия','Ваши активы и операционное состояние'],finance:['Финансы','Доходы, расходы и финансовая динамика']};
+ const [title,sub]=titles[tab];const h=document.createElement('div');h.className='buTitle';h.textContent=title;c.append(h);const p=document.createElement('div');p.className='buSub';p.textContent=sub;c.append(p);
+ const hero=(label,value,detail)=>{const e=document.createElement('div');e.className='buHero';e.innerHTML='<small></small><strong></strong><small></small>';e.children[0].textContent=label;e.children[1].textContent=value;e.children[2].textContent=detail;c.append(e)};
+ const section=t=>{let e=document.createElement('div');e.className='buSection';e.textContent=t;c.append(e)};
+ const metric=(label,value,detail)=>{let e=document.createElement('div');e.className='buMetric';let a=document.createElement('small');a.textContent=label;let b=document.createElement('b');b.textContent=value;e.append(a,b);if(detail){let d=document.createElement('small');d.textContent=detail;e.append(d)}return e};
+ const item=(icon,name,desc,value,action,actionLabel='Открыть')=>{let e=document.createElement('div');e.className='buCard';let i=document.createElement('div');i.className='buIcon';i.textContent=icon;let m=document.createElement('div');m.className='buCardMain';let b=document.createElement('b');b.textContent=name;let d=document.createElement('small');d.textContent=desc;m.append(b,d);if(action){let bt=document.createElement('button');bt.textContent=actionLabel;bt.onclick=action;m.append(bt)}let v=document.createElement('strong');v.textContent=value;e.append(i,m,v);c.append(e)};
+ if(tab==='overview'){
+  const valuation=firms.reduce((v,f)=>v+Math.round(firmType(f)[2]*(.7+.3*(f.level-1))),0);
+  hero('СОВОКУПНАЯ СТОИМОСТЬ БИЗНЕСА',fmt(valuation)+' ₽',firms.length+' предприятий в собственности');
+  section('Ключевые показатели');let grid=document.createElement('div');grid.className='buGrid';grid.append(metric('Чистая прибыль',signedRub(totals.net)+' ₽','в месяц'),metric('Выручка',fmt(totals.gross)+' ₽','в месяц'),metric('Сотрудники',String(totals.staff),'в семейном бизнесе'),metric('Предприятий',String(firms.length),'в собственности'));c.append(grid);
+  section('Последние события');let events=(family.history||[]).filter(x=>/бизнес|предприяти|сотрудник|магазин|кафе|мастерск/i.test(x.text)).slice(-3).reverse();if(!events.length){let d=document.createElement('small');d.textContent='События бизнеса появятся здесь по мере развития.';c.append(d)}for(const e of events)item('＋',e.text,new Date().toLocaleDateString('ru-RU'),'',null);
+  if(firms.length){section('Ваши предприятия');for(const x of nums.slice(0,3))item('▦',x.d[1],'Уровень '+x.f.level,signedRub(x.n.net)+' ₽/мес.',()=>firmMenu(x.f.id))}
+ }else if(tab==='catalog'){
+  const search=document.createElement('input');search.className='buSearch';search.placeholder='Найти предприятие';search.value=filter;search.oninput=()=>businessMenu('catalog',search.value);c.append(search);
+  section('Масштаб бизнеса');
+  const tiers=[['Микробизнес',0,200000],['Малый бизнес',200000,850000],['Средний бизнес',850000,3000000],['Крупный бизнес',3000000,10000000],['Корпоративный',10000000,Infinity]];
+  for(const [name,lo,hi] of tiers){let ds=firmCatalog.filter(d=>d[2]>=lo&&d[2]<hi&&(!filter||d[1].toLowerCase().includes(filter.toLowerCase())));if(!ds.length)continue;section(name);for(const d of ds)item('▤',d[1],'Рабочих мест: '+d[5].length,'От '+fmt(d[2])+' ₽',()=>{let desc=firmType({type:d[0]});const m=menu(d[1],'Покупка предприятия','Бизнес');noteTo(m,'Цена: '+fmt(d[2])+' ₽ · Содержание: '+fmt(d[3])+' ₽/мес. · Потенциальная выручка: '+fmt(d[4])+' ₽/мес.');buttonTo(m,'Купить',()=>{if(!canSpend(d[2]))return;transact(d[2],()=>sys.firms.push({id:++sys.serial,type:d[0],owner:family.founderDead?(family.heir||'root'):'root',level:1,reputation:85,staff:{}}));businessMenu('businesses')},!canSpend(d[2]));buttonTo(m,'Назад',()=>businessMenu('catalog',filter))},'Смотреть →')}
+ }else if(tab==='businesses'){
+  hero('АКТИВНЫХ ПРЕДПРИЯТИЙ',String(firms.length),firms.length?'Все ваши предприятия':'Пока нет предприятий');
+  section('Мои предприятия');
+  if(!nums.length){let d=document.createElement('p');d.className='buSub';d.textContent='У вас пока нет бизнеса. Откройте каталог, чтобы выбрать первое предприятие.';c.append(d);let b=document.createElement('button');b.className='buPrimary';b.textContent='Открыть каталог';b.onclick=()=>businessMenu('catalog');c.append(b)}
+  for(const x of nums){const staff=Object.keys(x.f.staff).length,slots=x.d[5].length+x.f.level-1;item('▦',x.d[1],'Уровень '+x.f.level+' · '+staff+'/'+slots+' сотрудников',signedRub(x.n.net)+' ₽/мес.',()=>firmMenu(x.f.id));let status=document.createElement('small');status.style.cssText='display:block;color:#777;margin:-3px 0 10px 55px';status.textContent=staff<slots?'Нужен персонал':'Работает';c.append(status)}
+ }else{
+  hero('ЧИСТАЯ ПРИБЫЛЬ В МЕСЯЦ',signedRub(totals.net)+' ₽','Выручка минус зарплаты и содержание');
+  section('Денежный поток');let chart=document.createElement('div');chart.className='buChart';const hist=sys.financeHistory||[];const points=hist.slice(-6);if(points.length>1){let max=Math.max(1,...points.flatMap(x=>[x.gross,x.costs]));for(const x of points){let bar=document.createElement('div');bar.className='buBar';let a=document.createElement('i'),b=document.createElement('i');a.style.height=(x.gross/max*100)+'%';b.style.height=(x.costs/max*100)+'%';bar.append(a,b);chart.append(bar)}}else{let msg=document.createElement('small');msg.style.color='#777';msg.textContent='История денежного потока начнёт собираться по мере прохождения игры.';chart.append(msg)}c.append(chart);
+  section('Структура финансов');
+  const rows=[['Выручка',totals.gross],['Зарплаты',-nums.reduce((v,x)=>v+x.n.wages,0)],['Аренда и содержание',-nums.reduce((v,x)=>v+x.n.cost,0)],['Чистая прибыль',totals.net]];
+  for(const [name,val] of rows){let r=document.createElement('div');r.className='buRow';let a=document.createElement('b');a.textContent=name;let b=document.createElement('strong');b.textContent=signedRub(val)+' ₽';r.append(a,b);c.append(r)}
+ }
+ const tabs=document.createElement('nav');tabs.className='buTabs';for(const [id,label,ico] of [['overview','Обзор','▦'],['catalog','Каталог','▤'],['businesses','Предприятия','▣'],['finance','Финансы','↗']]){let b=document.createElement('button');b.className=id===tab?'active':'';b.innerHTML='<div style="font-size:18px;margin-bottom:5px">'+ico+'</div>'+label;b.onclick=()=>businessMenu(id);tabs.append(b)}c.append(tabs);
+}
+
 void startup();
 let prev=performance.now(),saveElapsed=0;setInterval(()=>{let now=performance.now(),dt=Math.min(1,(now-prev)/1000);prev=now;if(booting||resetting||document.hidden||window.familyVK.hidden||paused||document.querySelector('details').open||$('eventStack').children.length)return;elapsed+=dt;dayPart+=dt*6;let n=Math.floor(dayPart);if(n){dayPart-=n;day+=n;expense=livingCost(null);cash+=n*(effectiveSalary(null)-expense+familyIncome()-familyExpense())/30;for(let k=0;k<n;k++){daily();dailyRelatives()}timelineStep(n)}dynastyStep();if(elapsed>=interval){elapsed=0;show()}draw();saveElapsed+=dt;if(saveElapsed>=1){saveElapsed=0;save()}},100);function persistNow(){if(booting||resetting)return;save();if(cloudAllowed){if(cloudTask)void cloudTask.then(ok=>{if(ok&&!resetting&&latestSave?.savedAt>syncedStamp)void flushCloud()});else void flushCloud()}}
 setInterval(()=>{if(!booting&&!resetting&&cloudAllowed&&latestSave&&latestSave.savedAt>syncedStamp&&Date.now()-lastCloudAttempt>=4000)void flushCloud()},1000);
