@@ -1,0 +1,91 @@
+/* Compact game controls, same original dotted canvas and family geometry. */
+:root{--ui-ink:#29352f;--ui-muted:#87928b;--ui-line:#e6ebe7;--ui-accent:#487b63}
+#gameFrame{color:var(--ui-ink)}
+#gameFrame header{background:transparent;z-index:8}
+#gameFrame header>div:first-child>.muted{display:none}
+#gameFrame #date{display:block;text-align:center}
+#gameFrame #pauseState:not([hidden]){display:inline-block;margin-top:3px}
+#gameFrame #treeScene .treeCard .rates>div{justify-content:center}
+#gameFrame header summary{display:flex;align-items:center;justify-content:center;min-width:44px;width:44px;height:44px;padding:0;border:1px solid var(--ui-line);border-radius:13px;background:white;list-style:none}
+#gameFrame header summary::-webkit-details-marker{display:none}
+#gameFrame header details[open] summary{margin-bottom:8px}
+#gameFrame header details[open]{background:white;padding:8px;border:1px solid var(--ui-line);border-radius:17px;box-shadow:0 12px 35px #1e38221a}
+#gameFrame #pause{background:white;border:1px solid var(--ui-line);border-radius:13px;display:grid;place-items:center}
+#gameFrame .balanceTop{background:white;padding:6px 9px;border-radius:12px;border:1px solid var(--ui-line);min-width:90px}
+#gameFrame .balanceTop span{font-size:10px;display:flex;justify-content:flex-end;align-items:center;gap:4px}
+#gameFrame .pause-state{background:#edf4ef;color:#487b63;border:0;border-radius:8px;font-size:10px}
+#gameFrame .ui-icon{width:20px;height:20px;display:inline-block;vertical-align:middle;flex-shrink:0;pointer-events:none}
+#gameFrame #familyManagement{display:none}
+#gameFrame #quickNav{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:3px;padding:5px;background:#fff;border:1px solid var(--ui-line);border-radius:20px;box-shadow:0 6px 24px #29352f12;width:min(360px,calc(100% - 24px))}
+#quickNav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px;min-height:53px;border:0;border-radius:13px;background:white;color:#576b5f;font-size:10px;font-weight:650}
+#quickNav button:hover,#quickNav button:focus-visible{background:#edf4ef;color:#245a40}
+#gameFrame #zoomControls{bottom:91px;right:14px;display:flex;gap:3px;background:white;padding:4px;border:1px solid var(--ui-line);border-radius:14px;box-shadow:0 3px 15px #29352f0a}
+#gameFrame #zoomControls button{border:0;background:white;min-height:38px;min-width:38px;padding:4px;border-radius:8px}
+#gameFrame #zoomControls button:hover{background:#edf4ef}
+#gameFrame #treeScene .treeCard .rates{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+#gameFrame #treeScene .treeCard .rates>div{display:flex;align-items:center;gap:4px;border-radius:7px;background:#ffffffdf;padding:3px 5px}
+#gameFrame #treeScene .treeCard .rates b{margin:0;font-size:11px;font-weight:700}
+#gameFrame #treeScene .treeCard .rates .ui-icon{width:12px;height:12px}
+#gameFrame #treeScene .treeCard h1,#gameFrame #treeScene .treeCard strong{font-size:17px;letter-spacing:-.3px}
+#gameFrame .event{border-radius:22px;border:1px solid var(--ui-line);box-shadow:0 12px 40px #1b302322;padding:20px;scrollbar-width:thin}
+#gameFrame .event .clock{display:none}
+#gameFrame .event>.muted{font-size:12px;color:#577562;font-weight:650;margin-bottom:7px}
+#gameFrame .event h2{margin:0 36px 10px 0;font-size:23px;line-height:1.15;letter-spacing:-.5px}
+#gameFrame .event>p:empty{display:none}
+#gameFrame .event p{font-size:14px;line-height:1.45;margin:8px 0 14px}
+#gameFrame .choices{gap:7px}
+#gameFrame .choices button,#gameFrame .outcome button{border-radius:12px;border:1px solid #e4e9e5;background:#f8faf8;color:#29352f;min-height:46px;padding:10px 13px;font-size:14px;text-align:left;font-weight:550;box-shadow:none}
+#gameFrame .choices button:hover:not(:disabled){background:#e8f1eb;border-color:#aec6b7}
+#gameFrame .choices button.adOption{order:10;min-height:36px;font-size:12px;border-style:dashed;opacity:.5}
+#gameFrame .choices button.selected{border-color:#86a991;background:#eef5ef;opacity:1}
+#gameFrame .choices.resolved button:not(.selected){display:none}
+#gameFrame .outcome{border-top:1px solid var(--ui-line);background:#f4f8f4;border-radius:14px;padding:14px}
+#gameFrame .outcome h3{margin:0 0 6px;font-size:15px}
+#gameFrame .outcome button{background:var(--ui-accent);color:white;border:0;text-align:center;width:100%;margin-top:8px}
+#gameFrame .event .modalClose,#gameFrame .stats .modalClose{position:absolute;top:14px;right:14px;width:34px;height:34px;min-height:34px;border:0;border-radius:50%;background:#eef1ee;padding:0;display:grid;place-items:center}
+#gameFrame .event{position:relative}
+#gameFrame .stats{border-radius:20px;border:1px solid var(--ui-line);padding:18px}
+#gameFrame .profileHeading{display:flex;align-items:center;gap:12px;margin:0 34px 14px 0}
+#gameFrame .profileHeading svg:not(.ui-icon){width:56px;height:56px;border-radius:50%;background:#eef2ee}
+#gameFrame .profileHeading strong{font-size:18px;display:block}
+#gameFrame .profileHeading small{color:#7b877f}
+#gameFrame .profileMoney{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#gameFrame .profileMoney div{border-radius:12px;background:#f4f7f4;padding:10px;font-size:12px}
+#gameFrame .profileMoney b{display:block;font-size:15px;margin-top:4px}
+#gameFrame .profileAction{width:100%;margin-top:10px;border:1px solid var(--ui-line);border-radius:12px;background:#edf4ef;color:#315d45;padding:10px;display:flex;align-items:center;gap:8px}
+#gameFrame .profileDetails{font-size:12px;color:#68756b;line-height:1.6;border-top:1px solid var(--ui-line);padding-top:10px;margin-top:10px}
+@media (max-width:700px) and (orientation:portrait),(pointer:coarse) and (orientation:portrait) and (max-width:1000px){
+ #gameFrame header{inset:10px 10px auto;grid-template-columns:1fr 44px 1fr;grid-template-rows:44px 46px}
+ #gameFrame #date{font-size:clamp(16px,5cqw,20px)}
+ #gameFrame main,#gameFrame main:has(#familyTree:not([hidden])){inset:106px 0 85px}
+ #gameFrame #quickNav{position:absolute;bottom:10px;width:calc(100% - 20px)}
+ #gameFrame #zoomControls{bottom:84px;right:10px}
+ #gameFrame .event{padding:16px;max-height:100%}
+ #gameFrame .event h2{font-size:20px}
+}
+
+/* Palette correction: neutral monochrome UI with a restrained rose relationship accent. */
+:root{--ui-ink:#292b30;--ui-muted:#85878c;--ui-line:#e3e3e5;--ui-accent:#555960}
+#gameFrame{color:#292b30;background:#fff}
+#gameFrame .green,#gameFrame .profileMoney .green,#gameFrame .rates .green{color:#555960!important}
+#gameFrame .red,#gameFrame .profileMoney .red,#gameFrame .rates .red{color:#a65d62!important}
+#gameFrame .pause-state{background:#f0f0f1!important;color:#555960!important}
+#gameFrame #quickNav button{color:#555960!important;background:#fff!important}
+#gameFrame #quickNav button:hover,#gameFrame #quickNav button:focus-visible{background:#f1f1f2!important;color:#292b30!important}
+#gameFrame #zoomControls button:hover{background:#f1f1f2!important}
+#gameFrame .event>.muted{color:#777b82!important}
+#gameFrame .choices button,#gameFrame .outcome button{border-color:#e3e3e5!important;background:#f7f7f8!important;color:#292b30!important}
+#gameFrame .choices button:hover:not(:disabled){background:#ededee!important;border-color:#c9c9cc!important}
+#gameFrame .choices button.selected{border-color:#a9a9ae!important;background:#ededee!important;color:#292b30!important}
+#gameFrame .outcome{border-color:#e3e3e5!important;background:#f5f5f6!important}
+#gameFrame .outcome button{background:#393b40!important;color:#fff!important}
+#gameFrame .fileAction{background:#f2f2f3!important;color:#44474d!important;border-color:#e3e3e5!important}
+#gameFrame .profileMoney div{background:#f4f4f5!important}
+#gameFrame .profileHeading svg:not(.ui-icon){background:#f0f0f1!important}
+#gameFrame .treeHeart{color:#bf6574!important}
+#gameFrame button:focus-visible,#gameFrame summary:focus-visible,#gameFrame .portrait:focus-visible{outline-color:#777b82!important}
+
+/* Ensure the neutral palette applies to every view, not only the main game frame. */
+.green{color:#555960!important}
+:root{--ui-ink:#292b30;--ui-muted:#85878c;--ui-line:#e3e3e5;--ui-accent:#555960}
+button:focus-visible,summary:focus-visible,.portrait:focus-visible{outline-color:#777b82!important}

@@ -1,0 +1,43 @@
+.businessUI{width:min(560px,calc(100vw - 28px));max-height:min(86dvh,900px);overflow:auto;padding:22px 18px 92px;background:#fff;color:#111;border-radius:22px}
+ .businessUI .buHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+ .businessUI .buBrand{font-size:11px;letter-spacing:2px;font-weight:800}
+ .businessUI .buTitle{font-size:29px;font-weight:800;margin:8px 0 3px}
+ .businessUI .buSub{font-size:12px;color:#858585;margin-bottom:20px}
+ .businessUI .buHero{background:#111;color:#fff;border-radius:16px;padding:20px;margin:12px 0 20px}
+ .businessUI .buHero small{display:block;color:#ccc;font-size:11px}
+ .businessUI .buHero strong{display:block;font-size:29px;margin:8px 0}
+ .businessUI .buGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 22px}
+ .businessUI .buMetric,.businessUI .buCard{border:1px solid #e5e5e5;border-radius:14px;padding:13px;background:#fff}
+ .businessUI .buMetric small,.businessUI .buCard small{display:block;color:#858585;font-size:11px}
+ .businessUI .buMetric b{display:block;font-size:19px;margin-top:5px}
+ .businessUI .buSection{font-weight:750;font-size:16px;margin:20px 0 10px}
+ .businessUI .buCard{margin:8px 0;display:flex;align-items:center;gap:12px}
+ .businessUI .buIcon{width:42px;height:42px;border-radius:10px;background:#f2f2f2;display:grid;place-items:center;font-size:19px;flex-shrink:0}
+ .businessUI .buCardMain{min-width:0;flex:1}
+ .businessUI .buCard b{font-size:13px}
+ .businessUI .buCard strong{display:block;text-align:right;font-size:14px;white-space:nowrap}
+ .businessUI .buCard button{font-size:12px;padding:8px 10px;margin-top:6px}
+ .businessUI button{border:1px solid #e5e5e5;border-radius:10px;background:#fff;color:#111;padding:10px 12px}
+ .businessUI button:disabled{opacity:.35}
+ .businessUI .buPrimary{background:#111;color:white;border-color:#111}
+ .businessUI .buTabs{position:sticky;bottom:-92px;margin:22px -18px -92px;padding:9px 10px max(9px,env(safe-area-inset-bottom));background:#fff;border:1px solid #e5e5e5;border-radius:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+ .businessUI .buTabs button{border:0;background:#fff;padding:10px 3px;font-size:10px;color:#777}
+ .businessUI .buTabs button.active{background:#f1f1f1;color:#111;font-weight:750}
+ .businessUI .buSearch{width:100%;padding:13px;border:0;border-radius:12px;background:#f3f3f3;margin:8px 0 16px}
+ .businessUI .buRange{display:flex;justify-content:space-between;gap:8px;align-items:center}
+ .businessUI .buRow{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #e8e8e8;font-size:12px}
+ .businessUI .buChart{height:150px;display:flex;align-items:end;gap:12px;padding:18px 10px 4px;border:1px solid #e5e5e5;border-radius:14px}
+ .businessUI .buBar{flex:1;display:flex;gap:4px;align-items:end;height:100%}
+ .businessUI .buBar i{display:block;flex:1;border-radius:5px 5px 0 0;background:#111;min-height:3px}
+ .businessUI .buBar i:last-child{background:#ccc}
+ @media(max-width:480px){.businessUI{width:calc(100vw - 20px);padding:18px 14px 90px}.businessUI .buTabs{margin-left:-14px;margin-right:-14px}.businessUI .buTitle{font-size:27px}}
+ 
+#gameFrame .event.businessUI{position:relative;width:min(560px,100%);max-width:560px;max-height:min(88dvh,900px);overflow:hidden;padding:0;display:flex;flex-direction:column;min-height:0}
+#gameFrame .businessUI>.clock,#gameFrame .businessUI>.muted,#gameFrame .businessUI>h2,#gameFrame .businessUI>p{display:none!important}
+#gameFrame .businessUI>.businessBody{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;padding:18px;margin:0;max-height:none;overscroll-behavior:contain}
+#gameFrame .businessUI>.buTabs{position:static;flex:none;margin:0;padding:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:0;border:0;border-top:1px solid #e5e5e5}
+#gameFrame .businessUI .buTabs button{min-width:0;text-align:center;padding:8px 2px;font-size:10px}
+#gameFrame .businessUI .buHead button{min-height:36px;padding:4px 12px;text-align:center;font-size:20px}
+#gameFrame .businessUI .buCard button{font-size:12px;min-height:34px;padding:6px 9px}
+#gameFrame .businessUI .buCard strong{font-size:12px}
+#gameFrame .businessUI .buMetric b{font-size:clamp(14px,4cqw,19px);overflow-wrap:anywhere}
