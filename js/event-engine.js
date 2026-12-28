@@ -54,10 +54,10 @@ function renderPack(q){
  active=-100;const people=(q.participants||[q.id]).map(id=>id==='root'?personName:eventPerson(id)?.name).filter(Boolean);
  const c=modal(e.title,(e.description||'')+' '+(e.scope==='family'?'Участники: '+people.join(', ')+'. ':'')+(firm?'Предприятие: '+firmType(firm)[1]+'. ':'')+(q.follow?'Последствие решения, принятого ранее. ':''),'Событие для: '+personLabel(r)+' · '+e.group+' · '+e.rarity);
  for(const [label,success,prob=1,failure] of e.options){
-  const suffix=prob<1?' · '+Math.round(prob*100)+'%':'';const min=Math.min(success.money||0,failure?.money||0);
+  const chance=prob<1?happinessChance(r,prob):1;const suffix=prob<1?' · '+Math.round(chance*100)+'%':'';const min=Math.min(success.money||0,failure?.money||0);
   // A risky outcome may incur a loss, but its upfront cost must be affordable.
   const b=buttonTo(c,label+suffix,()=>{
-   if(result)return;const x=prob===1||Math.random()<prob?success:failure;
+   if(result)return;const won=chance===1||Math.random()<chance,x=won?success:failure;
    const oldIncome=familyIncome(),oldExpense=familyExpense();cash+=x.money||0;
    if(x.salary&&personAge(r)<65&&!employed(q.id)&&salaryOf(r)>3000)setJob(r,jobOf(r),Math.max(3000,salaryOf(r)+x.salary));
    if(x.skill)profile(r).skill=clampStat(profile(r).skill+x.skill);
@@ -65,7 +65,7 @@ function renderPack(q){
    if(x.flag){eventFlags(r)[x.flag]=day;if(e.scope==='family')eventBook().familyFlags[x.flag]=day}
    if(x.next){eventBook().scheduled.push({id:q.id,event:x.next,due:day+365*(x.years||1),minAge:x.minAge||0,firm:q.firm,participants:q.participants||[]})}
    if(q.follow)eventBook().scheduled=eventBook().scheduled.filter(z=>!(z.id===q.id&&z.event===q.pack&&z.due===q.follow));
-   const story=x.text;for(const id of new Set(q.participants||[q.id])){const person=eventPeople().find(([k])=>k===id);if(person)lifeLog(person[1],story)}
+   applyPackMood(q,e,success,won);const story=x.text;for(const id of new Set(q.participants||[q.id])){const person=eventPeople().find(([k])=>k===id);if(person)lifeLog(person[1],story)}
    finish(c,b,x.money||0,familyIncome()-oldIncome,familyExpense()-oldExpense,story);
   },prob===1&&min<0&&cash<-min);
  }

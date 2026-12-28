@@ -166,7 +166,7 @@ $('newGame').onclick=()=>{
   // Reset the running simulation immediately; VK synchronization is background-only.
   const fresh=JSON.parse(pristine);
   fresh.savedAt=Math.max(Date.now(),lastStamp+1,syncedStamp+1);
-  fresh.interval=15;
+  fresh.interval=newEventInterval();
   lastBody='';latestSave=null;lastCloudAttempt=0;
   $('statsPanel').hidden=true;statsTarget=null;selectedRelative=null;statsDrawDay=-1;wellbeingDay=-1;
   $('familyTree').replaceChildren();$('partnerSlot').replaceChildren();delete $('treeScene').dataset.treeReady; $('treeScene')._rootOffset=null;

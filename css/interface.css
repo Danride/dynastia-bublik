@@ -89,3 +89,12 @@
 .green{color:#555960!important}
 :root{--ui-ink:#292b30;--ui-muted:#85878c;--ui-line:#e3e3e5;--ui-accent:#555960}
 button:focus-visible,summary:focus-visible,.portrait:focus-visible{outline-color:#777b82!important}
+#gameFrame .wellbeingCard{margin-top:12px;padding:12px;border:1px solid var(--ui-line,#ddd);border-radius:12px;background:#fff;display:grid;gap:6px}
+#gameFrame .moodHeader{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#gameFrame .moodHeader strong{font-variant-numeric:tabular-nums;font-size:14px}
+#gameFrame .moodBar{height:8px;overflow:hidden;border-radius:20px;background:#e8e9e6}
+#gameFrame .moodBar i{height:100%;display:block;border-radius:20px;transition:width .25s ease}
+#gameFrame .wellbeingCard small{font-size:11px;color:#6b6b6b;line-height:1.35}
+#gameFrame .ambitionLine{margin-top:5px;border-top:1px solid #e8e8e8;padding-top:8px;font-size:12px;font-weight:600;line-height:1.4}
+#gameFrame .moodLast{margin-top:2px}
+#gameFrame .futureNote{margin:8px 0;color:#63685f;font-size:12px}
