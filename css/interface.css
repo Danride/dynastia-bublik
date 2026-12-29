@@ -98,3 +98,11 @@ button:focus-visible,summary:focus-visible,.portrait:focus-visible{outline-color
 #gameFrame .ambitionLine{margin-top:5px;border-top:1px solid #e8e8e8;padding-top:8px;font-size:12px;font-weight:600;line-height:1.4}
 #gameFrame .moodLast{margin-top:2px}
 #gameFrame .futureNote{margin:8px 0;color:#63685f;font-size:12px}
+#lifeFlash{position:absolute;z-index:15;top:15%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 15px;border-radius:17px;background:#28282a;color:white;font-size:13px;font-weight:600;text-align:center;pointer-events:none;box-shadow:0 5px 16px #2222}
+#gameFrame:has(#eventStack:not(:empty)) #lifeFlash{display:none}
+.intentHead{display:flex;align-items:center;gap:12px;background:#f5f4f1;border-radius:16px;padding:10px;margin:12px 0;font-weight:650}
+.intentHead svg{width:48px;height:48px;background:#e6e3df;border-radius:50%}
+.intentHead small,.event button.intentOption small{display:block;color:#65656a;font-size:12px;font-weight:400;margin-top:4px;line-height:1.45}
+.event button.intentOption{height:auto;white-space:normal;text-align:left;padding:12px 14px}
+.intentLine{font-size:13px;padding:8px 12px;border-radius:10px;background:#f4efe5;margin:8px 0}
+@media(prefers-reduced-motion:no-preference){.intentHead,#lifeFlash{animation:lifeIn .26s ease-out}@keyframes lifeIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}}
