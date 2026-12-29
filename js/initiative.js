@@ -184,6 +184,10 @@ function socialDialog(q){
  }else if(f){
   if(q.social==='hire')choose('Нанять · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>hireExternal(f,q.slot)?'К команде присоединяется '+externalWorker(f,f.staff[q.slot]).name+'.':'Вакансия уже занята.');
   else choose('Расширить · '+fmt(q.cost),()=>{cash-=q.cost;f.level++;return 'Уровень предприятия — '+f.level+'. Открылась новая вакансия.'},cash<q.cost);
+  if(q.social==='hire'&&q.relative){
+   const who=moodPerson(q.relative);
+   if(who)choose(personLabel(who[1])+' переходит в семейное дело · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>assignEmployee(f,q.slot,q.relative)?'Место занимает '+personLabel(who[1])+'.':'Вакансия уже занята.')
+  }
   choose('Оставить как есть',()=> 'План отложен на год.')
  }
  save()
@@ -203,6 +207,8 @@ const socialShow=show;show=function(idx){
     const f=w.firms.find(z=>z.id===q.firm),d=firmType(f),n=firmNumbers(f);
     q.caption=d[1]+' · '+signedRub(n.net)+'/мес.';
     if(q.social==='hire'){
+     const relative=adultChoices().find(([id,x])=>moodPerson(id)&&personAge(x)<65&&!employed(id)&&!profile(x).study&&salaryOf(x)<=firmRolePay(f,q.slot)&&careerFirmEligible(f,q.slot,x));
+     if(relative)q.relative=relative[0];
      const sim={...f,staff:{...f.staff,[q.slot]:'preview'},externalStaff:{...f.externalStaff,preview:{quality:1.08}}};
      q.description=name+' предлагает нанять сотрудника на должность «'+(d[5][q.slot]||'Помощник')+'». Прибыль после найма ≈ '+signedRub(firmNumbers(sim).net)+'/мес.'
     }else{q.cost=Math.round(d[2]*.65*f.level);q.description=name+' предлагает расширить предприятие. После оплаты останется '+fmt(cash-q.cost)+'. Появится ещё одно рабочее место.'}

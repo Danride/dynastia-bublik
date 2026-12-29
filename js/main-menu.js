@@ -29,18 +29,7 @@ function openMainMenu(){
  // Preserve original history and reset action; clear the modal before invoking reset guard.
  menuRow('history','История рода','События всех поколений',()=>{observer.disconnect();managementClose();archive.click()});
  menuRow('restart','Новая игра','Текущий прогресс будет удалён',()=>{observer.disconnect();managementClose();$('newGame').click();const modalCard=$('eventStack').querySelector('.event');if(modalCard){modalCard.classList.add('newGameConfirm');const cancel=[...modalCard.querySelectorAll('button')].find(x=>x.textContent==='Отмена');if(cancel)cancel.onclick=()=>{$('eventStack').replaceChildren();openMainMenu()}}},true);
- const testRow=menuRow('tools','Тестирование','Возраст и вызов события',()=>{
-  const visible=testPanel.hidden;testPanel.hidden=!visible;testRow.setAttribute('aria-expanded',String(visible));
-  if(visible)testPanel.scrollIntoView({block:'nearest',behavior:'smooth'});
- });
- testRow.setAttribute('aria-expanded','false');
- const testPanel=document.createElement('div');testPanel.className='mainMenuTest';testPanel.hidden=true;
- const description=document.createElement('label');description.textContent='Возраст основателя: ';
- const output=document.createElement('output');output.textContent=personAge(null);description.append(output);
- const range=document.createElement('input');range.type='range';range.min='1';range.max='100';range.value=Math.max(1,Math.min(100,personAge(null)));range.setAttribute('aria-label','Возраст основателя');range.oninput=()=>{const legacy=$('ageSlider');legacy.value=range.value;legacy.dispatchEvent(new Event('input',{bubbles:true}));output.textContent=range.value};
- const spawn=u.button('Вызвать событие',()=>{observer.disconnect();managementClose();$('spawn').click()},{icon:'clock'});
- testPanel.append(description,range,spawn);u.c.append(testPanel);
- const ver=document.createElement('small');ver.className='mainMenuVersion';ver.textContent='Версия 2026.12.30.3';u.c.append(ver);
+ const ver=document.createElement('small');ver.className='mainMenuVersion';ver.textContent='Версия 2026.12.30.4';u.c.append(ver);
  card.querySelector('.mgClose').addEventListener('click',()=>observer.disconnect());
 }
 summary.addEventListener('click',e=>{e.preventDefault();document.querySelector('header details').open=false;openMainMenu()});

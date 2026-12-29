@@ -51,14 +51,12 @@ function managementPanel(name,icon,tabs,active,onTab){
  return {c,heading,section,note,button,hero,metrics,select,item,actions,row,meter};
 }
 const housingTabs=[['overview','Обзор','overview'],['market','Каталог','catalog'],['owned','Объекты','building']];
-housingMenu=function(id='root',tab='overview'){
+function housingMenu(id='root',tab='overview'){
  const choices=householdChoices();if(!choices.some(x=>x[0]===id))id=choices[0]?.[0];
  const u=managementPanel('Жильё','home',housingTabs,tab,t=>housingMenu(id,t));
  u.heading({overview:'Обзор жилья',market:'Каталог жилья',owned:'Недвижимость'}[tab]);
  if(id===undefined){u.note('В семье пока нет взрослого, который может управлять жильём.');return}
  const s=systems(),hi=housingInfo(id),occupants=householdPeople(id).length,list=s.properties.filter(a=>a.owner===id);
- const reopen=(t=tab)=>housingMenu(id,t);
- const refresh=()=>{familySignature='';save();draw();reopen()};
  u.select('Семья / владелец',choices.map(([i,r])=>[i,personLabel(r)]),id,i=>housingMenu(i,tab));
  if(tab==='overview'){
   const e=u.hero('Текущее жильё',hi.label,fmt(hi.cost)+' / мес.','home');
@@ -67,29 +65,20 @@ housingMenu=function(id='root',tab='overview'){
   const rent=props.filter(a=>a.use==='rent').reduce((n,a)=>n+propertyCatalog.find(d=>d[0]===a.type)[6],0);
   const upkeep=props.filter(a=>a.use!=='home').reduce((n,a)=>n+propertyCatalog.find(d=>d[0]===a.type)[4],0);
   u.metrics([['Баланс',fmt(cash),'семейный','wallet'],['Объекты',String(props.length),'в собственности','building'],['Доход от аренды',fmt(rent),'/ мес.','up'],['Расходы на жильё',fmt(hi.cost+upkeep),'/ мес.','down']]);
-  const e2=u.item('key','Найти жильё','Покупка или аренда');u.actions(e2,[u.button('Открыть каталог',()=>reopen('market'),{primary:true})]);
+  u.note('Когда семья захочет переехать или купить жильё, появится предложение.');
  }else if(tab==='market'){
   u.note('Баланс: '+fmt(cash));
   for(const d of propertyCatalog){
    const e=u.item(propertyIcon(d[0]),d[1],d[3]+' мест · содержание '+fmt(d[4])+'/мес.');
    u.row(e,'Покупка',fmt(d[2]));u.row(e,'Аренда / мес.',fmt(d[5]));u.row(e,'Доход от сдачи / мес.',fmt(d[6]));
-   const buy=()=>{if(!canSpend(d[2]))return;transact(d[2],()=>{s.properties.push({id:++s.serial,type:d[0],owner:id,use:'empty'});lifeLog(eventPerson(id),'Куплена недвижимость: '+d[1])});reopen('owned')};
-   const rent=()=>{if(!canSpend(d[5])||s.housing[id]===d[0])return;transact(d[5],()=>{let prev=ownedHome(id);if(prev)prev.use='empty';s.housing[id]=d[0]});reopen('overview')};
-   u.actions(e,[u.button('Купить',buy,{primary:true,icon:'wallet',disabled:!canSpend(d[2])}),u.button('Снять',rent,{icon:'key',disabled:!canSpend(d[5])||s.housing[id]===d[0]})]);
    e.append(Object.assign(document.createElement('small'),{className:'mgMeterLabel',textContent:'Залог при аренде: '+fmt(d[5])}));
   }
  }else{
-  if(!list.length){u.note('Нет купленной недвижимости.');u.c.append(u.button('Открыть каталог',()=>reopen('market'),{primary:true,icon:'catalog'}))}
+  if(!list.length)u.note('Нет купленной недвижимости.');
   for(const a of list){
    const d=propertyCatalog.find(x=>x[0]===a.type);if(!d)continue;
    const e=u.item(propertyIcon(a.type),d[1],d[3]+' мест',({home:'Своё жильё',rent:'Сдаётся',empty:'Свободно'})[a.use]);
    u.row(e,'Содержание / мес.',fmt(d[4]));if(a.use==='rent')u.row(e,'Доход / мес.',fmt(d[6]));
-   const buttons=[];
-   if(a.use!=='home')buttons.push(u.button('Заселиться',()=>{let prev=ownedHome(id);if(prev)prev.use='empty';a.use='home';delete s.housing[id];refresh()},{primary:true,icon:'home'}));
-   if(a.use==='empty')buttons.push(u.button('Сдать · '+fmt(d[6]),()=>{a.use='rent';refresh()},{icon:'key'}));
-   if(a.use==='rent')buttons.push(u.button('Прекратить сдачу',()=>{a.use='empty';refresh()}));
-   buttons.push(u.button('Продать · '+fmt(d[2]*.8),()=>{if(confirm('Продать '+d[1]+'?')){cash+=Math.round(d[2]*.8);s.properties=s.properties.filter(x=>x!==a);refresh()}},{icon:'wallet'}));
-   u.actions(e,buttons);
   }
  }
 };

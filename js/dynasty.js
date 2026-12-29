@@ -67,20 +67,6 @@ dynastyStep=function(){
 };
 const _drawLifeBase=draw;
 draw=function(){_drawLifeBase();if(family.founderDead){$('job').textContent='Покойный · династия продолжается';$('age').textContent='Умер(ла) · наследник: '+(eventPerson(family.heir)?.name||'родственник')}};
-const _businessMenuBase=businessMenu;
-businessMenu=function(){
- const s=systems(),c=menu('Бизнес','Предприятия семьи и их ежемесячная прибыль.');
- const owned=s.firms,totals=owned.reduce((a,f)=>{const n=firmNumbers(f);a.gross+=n.gross;a.cost+=n.cost+n.wages;a.net+=n.net;return a},{gross:0,cost:0,net:0});
- sectionTo(c,'Сводка');
- noteTo(c,'Предприятий: '+owned.length+' · Выручка: '+fmt(totals.gross)+' ₽/мес. · Расходы: '+fmt(totals.cost)+' ₽/мес.');
- const sum=document.createElement('div');sum.className='businessSummary';sum.innerHTML='<b>Чистая прибыль</b><strong>'+signedRub(totals.net)+' ₽/мес.</strong>';c.append(sum);
- sectionTo(c,'Мои предприятия');
- if(!owned.length)noteTo(c,'Пока нет бизнеса. Выберите предприятие ниже.');
- for(const f of owned){const d=firmType(f),n=firmNumbers(f),card=document.createElement('div');card.className='businessCard';const title=document.createElement('b');title.textContent=d[1]+' · уровень '+f.level;const info=document.createElement('small');info.textContent='Выручка '+fmt(n.gross)+' · расходы '+fmt(n.cost+n.wages);const profit=document.createElement('strong');profit.textContent=signedRub(n.net)+' ₽/мес.';card.append(title,info,profit);c.append(card);buttonTo(c,'Управлять',()=>firmMenu(f.id))}
- sectionTo(c,'Купить бизнес');
- for(const d of firmCatalog){const card=document.createElement('div');card.className='businessCard';const title=document.createElement('b');title.textContent=d[1];const info=document.createElement('small');info.textContent='Покупка '+fmt(d[2])+' ₽ · содержание '+fmt(d[3])+' ₽/мес. · выручка до '+fmt(d[4])+' ₽/мес.';const staff=document.createElement('small');staff.textContent='Рабочих мест: '+d[5].length;card.append(title,info,staff);c.append(card);buttonTo(c,'Купить · '+fmt(d[2])+' ₽',()=>{if(!canSpend(d[2]))return;transact(d[2],()=>s.firms.push({id:++s.serial,type:d[0],owner:family.founderDead?(family.heir||'root'):'root',level:1,reputation:85,staff:{}}));save();businessMenu()},!canSpend(d[2]))}
- buttonTo(c,'Назад',assetsMenu);
-};
 const _showLifeBase=show;
 function familyWideEvent(){
  const alive=personList().filter(([id,r])=>id!=='root'||!family.founderDead);
