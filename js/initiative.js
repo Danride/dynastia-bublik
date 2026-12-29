@@ -104,3 +104,104 @@ const intentStats=drawStats;drawStats=function(){intentStats();const panel=$('st
  const line=p.study?'Учится · '+p.study.field:s.wish==='study'?'Планирует учёбу · '+aspiration(r).field:s.wish==='move'?'Подбирает жильё':personAge(r)>=18&&personAge(r)<65&&salaryOf(r)<=3000?'Ищет работу':s.last&&day-s.lastDay<365?s.last:'';
  if(line){const el=document.createElement('div');el.className='intentLine';el.textContent=line;panel.querySelector('.profileHeading')?.after(el)}
 };
+
+// Courtship and family enterprises share one decision queue.
+function socialPlans(){
+ const w=systems();if(w.socialMonth===expenseMonth())return;w.socialMonth=expenseMonth();
+ if(day<90||day<(w.socialAfter||0)||w.socialPlan)return;
+ const plans=[];
+ for(const [id,r] of eventPeople()){
+  const a=personAge(r);if(a<18||id==='p'||r?.inlaw||day<(intentOf(r).dateAfter||0))continue;
+  const partner=r?r.spouse:family.partner;
+  if(!partner&&a<80&&descendants().length<180&&Math.random()<(mood(r)>=60?.09:.05)){
+   plans.push({id,social:'meet',candidate:makeCandidate(r?r.gender:gender,a)})
+  }else if(partner&&!partner.dead&&partner.status==='married'&&Math.random()<.045){
+   plans.push({id,social:'date',uid:initRelative(partner).uid})
+  }
+ }
+ for(const f of w.firms){
+  if(!moodPerson(f.owner)||day<(f.planAfter||0))continue;
+  const n=firmNumbers(f),slot=Array.from({length:n.slots},(_,i)=>i).find(i=>validFirmSlot(f,i));
+  if(slot!==undefined){
+   const wage=firmRolePay(f,slot);
+   if(cash>=wage*2)plans.push({id:f.owner,social:'hire',firm:f.id,slot})
+  }else if(f.level<4&&n.net>0&&cash>=firmType(f)[2]*.65*f.level+n.cost+n.wages)plans.push({id:f.owner,social:'expand',firm:f.id})
+ }
+ if(plans.length)w.socialPlan=pick(plans)
+}
+const socialTick=timelineStep;timelineStep=function(n){socialTick(n);socialPlans()};
+function socialValid(q){
+ const who=moodPerson(q.id);if(!who)return false;
+ const r=who[1],partner=r?r.spouse:family.partner;
+ if(q.social==='meet')return !partner&&personAge(r)<80;
+ if(q.social==='date')return partner?.uid===q.uid&&!!moodPair(q.id,r);
+ const f=systems().firms.find(z=>z.id===q.firm&&z.owner===q.id);
+ return f&&(q.social==='hire'?validFirmSlot(f,q.slot):f.level<4&&firmNumbers(f).count===firmNumbers(f).slots)
+}
+const socialTitles={meet:'Первое свидание',date:'Вечер вдвоём',hire:'Новый сотрудник',expand:'Расширение бизнеса'};
+function socialDialog(q){
+ active=-100;
+ const r=eventPerson(q.id),name=personLabel(r),f=systems().firms.find(z=>z.id===q.firm),pair=moodPair(q.id,r),candidate=q.candidate;
+ const c=modal(socialTitles[q.social],q.description,'Для: '+name);
+ const head=document.createElement('div');head.className='intentHead';
+ for(const x of [r,candidate||pair?.spouse[1]].slice(0,f?1:2)){
+  if(x===undefined)continue;
+  head.insertAdjacentHTML('beforeend','<svg viewBox="0 0 128 128">'+agePortrait(x?x.gender:gender,personAge(x))+'</svg>')
+ }
+ head.append(document.createTextNode(q.caption));c.before(head);
+ if(result){buttonTo(c,result.choice,()=>{});return}
+ function choose(label,fn,disabled=false){
+  const b=buttonTo(c,label,()=>{
+   if(result)return;const m=cash,i=familyIncome(),e=familyExpense();
+   const story=fn();if(f)f.planAfter=day+365;else intentOf(r).dateAfter=day+(candidate?365:730);
+   lifeLog(r,story);familySignature='';finish(c,b,cash-m,familyIncome()-i,familyExpense()-e,story)
+  },disabled)
+ }
+ if(candidate){
+  choose('Предложить отношения · 70%',()=>{
+   if(!candidate.accepts){moodChange(r,-3);return candidate.name+' предпочитает остаться друзьями.'}
+   const partner=initRelative({...candidate,status:'dating',since:day,inlaw:!!r});delete partner.accepts;
+   if(r)r.spouse=partner;else family.partner=partner;
+   moodChange(r,9);return name+' и '+partner.name+' теперь встречаются.'
+  });
+  choose('Остаться друзьями',()=> 'Знакомство осталось дружеским.')
+ }else if(pair&&!f){
+  const spend=(amount,h)=>{cash-=amount;changeTension(pair,-h);for(const x of [r,pair.spouse[1]])moodChange(x,h);return 'Пара провела вечер вместе. Напряжение в отношениях снизилось.'};
+  choose('Ужин на двоих · 3 000 ₽',()=>spend(3000,7),cash<3000);
+  choose('Прогулка · бесплатно',()=>spend(0,3));
+  choose('Отложить',()=>{changeTension(pair,4);return 'Встречу перенесли.'})
+ }else if(f){
+  if(q.social==='hire')choose('Нанять · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>hireExternal(f,q.slot)?'К команде присоединяется '+externalWorker(f,f.staff[q.slot]).name+'.':'Вакансия уже занята.');
+  else choose('Расширить · '+fmt(q.cost),()=>{cash-=q.cost;f.level++;return 'Уровень предприятия — '+f.level+'. Открылась новая вакансия.'},cash<q.cost);
+  choose('Оставить как есть',()=> 'План отложен на год.')
+ }
+ save()
+}
+const socialDispatch=dispatchEvent;dispatchEvent=function(q){return q.social?socialDialog(q):socialDispatch(q)};
+const socialShow=show;show=function(idx){
+ if(stage!=='play'||$('eventStack').children.length)return;
+ if(family.pendingLife?.social)return socialDialog(family.pendingLife);
+ const w=systems(),q=w.socialPlan;
+ if(q&&!family.pendingLife&&(idx===undefined||idx===-100)&&day>=(w.nextIntent||0)){
+  delete w.socialPlan;
+  if(socialValid(q)){
+   const r=eventPerson(q.id),name=personLabel(r),x=q.candidate;
+   if(x){q.description=name+' и '+x.name+' познакомились и хотят встретиться снова.';q.caption=x.name+' · '+ageOf(x)+' г. · '+x.job+' · '+fmt(x.pay)+'/мес.'}
+   else if(q.social==='date'){const pair=moodPair(q.id,r);q.participants=pair.ids;q.caption=name+' и '+pair.spouse[1].name;q.description='У пары впервые за долгое время совпали выходные. Как провести вечер?'}
+   else{
+    const f=w.firms.find(z=>z.id===q.firm),d=firmType(f),n=firmNumbers(f);
+    q.caption=d[1]+' · '+signedRub(n.net)+'/мес.';
+    if(q.social==='hire'){
+     const sim={...f,staff:{...f.staff,[q.slot]:'preview'},externalStaff:{...f.externalStaff,preview:{quality:1.08}}};
+     q.description=name+' предлагает нанять сотрудника на должность «'+(d[5][q.slot]||'Помощник')+'». Прибыль после найма ≈ '+signedRub(firmNumbers(sim).net)+'/мес.'
+    }else{q.cost=Math.round(d[2]*.65*f.level);q.description=name+' предлагает расширить предприятие. После оплаты останется '+fmt(cash-q.cost)+'. Появится ещё одно рабочее место.'}
+   }
+   w.socialAfter=day+210;w.nextIntent=day+90;
+   return startEvent({q,key:'social:'+q.social,title:socialTitles[q.social]},q.id,r)
+  }
+ }
+ return socialShow(idx)
+};
+// Keep existing engagement, wedding and birth events, retire duplicate introductions.
+const oldFamilyRoll=familyEvent;familyEvent=function(){if(!family.partner)return;return oldFamilyRoll()};
+const oldRelativeRoll=relativeOffer;relativeOffer=function(id,r,cat,age){if(cat===1&&r&&!r.inlaw&&!r.spouse)return null;return oldRelativeRoll(id,r,cat,age)};

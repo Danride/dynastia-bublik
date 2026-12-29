@@ -40,7 +40,7 @@ function openMainMenu(){
  const range=document.createElement('input');range.type='range';range.min='1';range.max='100';range.value=Math.max(1,Math.min(100,personAge(null)));range.setAttribute('aria-label','Возраст основателя');range.oninput=()=>{const legacy=$('ageSlider');legacy.value=range.value;legacy.dispatchEvent(new Event('input',{bubbles:true}));output.textContent=range.value};
  const spawn=u.button('Вызвать событие',()=>{observer.disconnect();managementClose();$('spawn').click()},{icon:'clock'});
  testPanel.append(description,range,spawn);u.c.append(testPanel);
- const ver=document.createElement('small');ver.className='mainMenuVersion';ver.textContent='Версия 2026.12.30.1';u.c.append(ver);
+ const ver=document.createElement('small');ver.className='mainMenuVersion';ver.textContent='Версия 2026.12.30.2';u.c.append(ver);
  card.querySelector('.mgClose').addEventListener('click',()=>observer.disconnect());
 }
 summary.addEventListener('click',e=>{e.preventDefault();document.querySelector('header details').open=false;openMainMenu()});
