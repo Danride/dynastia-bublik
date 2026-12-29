@@ -119,6 +119,8 @@ educationMenu=function(id='root',tab='overview'){
   for(const d of educationCatalog){
    const fields=d[4].filter(f=>!p.degrees.some(x=>x.type===d[0]&&x.field===f));
    const e=u.item(programIcon(d[0]),d[1],Math.round(d[2]/30)+' мес. · '+fmt(d[3])+'/мес.');
+   u.row(e,'Стоимость обучения ≈',fmt(d[3]*Math.round(d[2]/30)));
+   if(!p.study){const deficit=d[3]-(familyIncome()-familyExpense());if(deficit>0)u.row(e,'Ожидаемый дефицит / мес.',fmt(deficit));}
    if(!fields.length){e.append(Object.assign(document.createElement('small'),{textContent:'Все направления освоены.'}));continue}
    const field=document.createElement('select');field.className='mgField';field.setAttribute('aria-label','Направление — '+d[1]);for(const f of fields)field.add(new Option(f,f));field.disabled=!!p.study;e.append(field);
    u.actions(e,[u.button('Поступить',()=>{if(p.study)return;p.study={type:d[0],field:field.value,end:day+d[2]};lifeLog(r,'Начато обучение: '+d[1]+' · '+field.value);save();draw();reopen('overview')},{primary:true,icon:'education',disabled:!!p.study})]);

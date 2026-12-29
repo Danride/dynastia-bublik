@@ -58,13 +58,15 @@ firmMenu=function(id){
  const refresh=()=>{save();draw();firmMenu(id)};
  u.hero('ПРИБЫЛЬ В МЕСЯЦ',signedRub(n.net),'Уровень '+f.level+' · Репутация '+f.reputation+'%','chart');
  u.metrics([['Выручка',fmt(n.gross),'в месяц','chart'],['Расходы',fmt(n.cost+n.wages),'в месяц','business'],['Зарплаты',fmt(n.wages),'в месяц','people'],['Персонал',n.count+'/'+n.slots,'рабочих мест','people']]);
+ if(n.educationBonus&&(n.educationBonus.output||n.educationBonus.saving))u.note('Профильное образование: выручка +'+Math.round(n.educationBonus.output*100)+'% · содержание −'+Math.round(n.educationBonus.saving*100)+'%');
  u.section('Сотрудники');
  for(let i=0;i<n.slots;i++){
   const role=d[5][i]||'Помощник',worker=f.staff[i],hire=externalWorker(f,worker),pay=fmt(firmRolePay(f,i))+'/мес.';
   const card=u.item('people',role,worker?(hire?hire.name:personLabel(eventPerson(worker)))+' · '+pay:pay,worker?(hire?'Наёмный':'Семья'):'Вакансия');
   if(worker){u.actions(card,[u.button(hire?'Уволить':'Снять с должности',()=>{releaseEmployee(f,i);refresh()})]);continue}
   u.actions(card,[u.button('Нанять сотрудника',()=>{if(hireExternal(f,i))refresh()},{primary:true})]);
-  const opts=adultChoices().filter(([pid,r])=>personAge(r)<65&&!employed(pid));
+  const opts=adultChoices().filter(([pid,r])=>personAge(r)<65&&!employed(pid)&&careerFirmEligible(f,i,r));
+  if(careerStaffTrack(f,i)?.required)u.row(card,'Требование','Профильное высшее образование');
   if(opts.length){
    const wrap=document.createElement('label');wrap.className='mgSelect';
    const field=document.createElement('select');field.setAttribute('aria-label','Выбрать родственника на должность '+role);
