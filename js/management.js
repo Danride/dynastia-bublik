@@ -93,40 +93,44 @@ housingMenu=function(id='root',tab='overview'){
   }
  }
 };
-const educationTabs=[['overview','Обзор','overview'],['programs','Программы','book'],['degrees','Дипломы','diploma']];
-educationMenu=function(id='root',tab='overview'){
- const choices=personList();if(!choices.some(x=>x[0]===id))id=choices[0]?.[0];
- const u=managementPanel('Образование','education',educationTabs,tab,t=>educationMenu(id,t));
- u.heading({overview:'Обзор обучения',programs:'Программы',degrees:'Дипломы'}[tab]);
- if(id===undefined){u.note('Нет живых персонажей.');return}
- const r=choices.find(x=>x[0]===id)[1],p=profile(r),age=personAge(r),eligible=age>=18&&age<65;
- const reopen=(t=tab)=>educationMenu(id,t);
- u.select('Персонаж',choices.map(([i,x])=>[i,personLabel(x)+' · '+personAge(x)+' лет']),id,i=>educationMenu(i,tab));
- const current=()=>{
-  if(p.study){const s=p.study,d=educationCatalog.find(x=>x[0]===s.type);if(!d)return;
-   const remaining=Math.max(0,Math.ceil((s.end-day)/30)),fee=s.freeUntil>day?0:d[3],e=u.hero('Текущее обучение',d[1],s.field+' · '+remaining+' мес. осталось',programIcon(s.type));
-   u.meter(e,100*(1-Math.max(0,s.end-day)/d[2]),'Прогресс обучения');
-   const ce=u.item('clock','Учебный план',fee?fmt(fee)+' / мес.':'Бесплатно по стипендии');
-   u.actions(ce,[u.button('Прекратить обучение',()=>{if(confirm('Прекратить текущее обучение?')){p.study=null;save();draw();reopen()}},{icon:'close'})]);
-  }else{u.hero('Уровень образования',educationName(r),age>=7&&age<18?'Школьное обучение идёт автоматически':age<7?'До начала школы':eligible?'Выберите программу обучения':'Профессиональное обучение завершено',age<18?'school':'education')}
- };
- if(tab==='overview'){
-  current();u.metrics([['Возраст',age+' лет','','people'],['Дипломы',String(p.degrees.length),'получено','diploma']]);
-  if(eligible&&!p.study){const e=u.item('book','Продолжить обучение','Колледж, университет или курсы');u.actions(e,[u.button('Выбрать программу',()=>reopen('programs'),{primary:true})])}
- }else if(tab==='programs'){
-  if(!eligible){u.note(age<18?'Профессиональные программы доступны с 18 лет.':'Профессиональное обучение доступно до 65 лет.');return}
-  if(p.study)u.note('Сначала завершите текущее обучение.');
-  for(const d of educationCatalog){
-   const fields=d[4].filter(f=>!p.degrees.some(x=>x.type===d[0]&&x.field===f));
-   const e=u.item(programIcon(d[0]),d[1],Math.round(d[2]/30)+' мес. · '+fmt(d[3])+'/мес.');
-   u.row(e,'Стоимость обучения ≈',fmt(d[3]*Math.round(d[2]/30)));
-   if(!p.study){const deficit=d[3]-(familyIncome()-familyExpense());if(deficit>0)u.row(e,'Ожидаемый дефицит / мес.',fmt(deficit));}
-   if(!fields.length){e.append(Object.assign(document.createElement('small'),{textContent:'Все направления освоены.'}));continue}
-   const field=document.createElement('select');field.className='mgField';field.setAttribute('aria-label','Направление — '+d[1]);for(const f of fields)field.add(new Option(f,f));field.disabled=!!p.study;e.append(field);
-   u.actions(e,[u.button('Поступить',()=>{if(p.study)return;p.study={type:d[0],field:field.value,end:day+d[2]};lifeLog(r,'Начато обучение: '+d[1]+' · '+field.value);save();draw();reopen('overview')},{primary:true,icon:'education',disabled:!!p.study})]);
-  }
+// A report only. Enrolment and job decisions belong to character events.
+const educationTabs=[['overview','Учёба','book'],['degrees','Дипломы','diploma'],['career','Карьера','business']];
+function educationMenu(id='root',tab='overview'){
+ const people=personList(),who=people.find(x=>x[0]===id)||people[0];
+ if(!educationTabs.some(x=>x[0]===tab))tab='overview';
+ const u=managementPanel('Образование','education',educationTabs,tab,k=>educationMenu(who?.[0],k));
+ if(!who){u.note('Нет живых персонажей.');return}
+ const [key,r]=who,p=profile(r),age=personAge(r),s=p.initiative||{};
+ u.heading({overview:'Учёба',degrees:'Дипломы',career:'Карьера'}[tab]);
+ if(people.length>1)u.select('Персонаж',people.map(([i,x])=>[i,personLabel(x)+' · '+personAge(x)+' г.']),key,i=>educationMenu(i,tab));
+ else u.note(personLabel(r)+' · '+age+' г.');
+ if(tab==='degrees'){
+  if(!p.degrees.length)u.note('Дипломов пока нет.');
+  for(const d of p.degrees)u.item('diploma',d.field,educationCatalog.find(x=>x[0]===d.type)?.[1]||'Диплом');
+ }else if(tab==='career'){
+  if(age<18){u.note('До начала трудовой жизни');return}
+  const j=careerCurrent(r),staff=employed(key);
+  u.hero(staff?'Семейное предприятие':'Занятие',jobOf(r)||'Ищет работу',fmt(salaryOf(r))+'/мес.','business');
+  if(j&&!j.legacy){
+   const rank=careerTarget(r,j.t),exp=careerDays(r,j.t);
+   const item=u.item('chart',j.t.field,'Стаж · '+careerTime(careerRealDays(r,j.t)));
+   if(rank!==null){
+    const need=careerNeed(r,j.t,rank);
+    u.row(item,'Следующая ступень',j.t.roles[rank][0]);
+    u.meter(item,100*exp/need,exp>=need?'Стаж набран':'До повышения ещё '+Math.ceil((need-exp)/30)+' мес. стажа');
+   }else u.note('Высшая должность в профессии')
+  }else if(staff)u.item('building',firmType(staff.f)[1],'Уровень '+staff.f.level);
+  else if(age<65&&salaryOf(r)<=3000)u.note('Идёт поиск работы');
+  if(s.last)u.item('history','Последнее решение',s.last)
  }else{
-  if(!p.degrees.length)u.note('Пока нет полученных дипломов.');
-  for(const d of p.degrees){const e=educationCatalog.find(x=>x[0]===d.type);if(e)u.item('diploma',e[1],d.field,'Получен')}
+  if(p.study){
+   const d=educationCatalog.find(x=>x[0]===p.study.type),left=Math.max(0,p.study.end-day);
+   const card=u.hero(d[1],p.study.field,Math.ceil(left/30)+' мес. до выпуска',programIcon(d[0]));
+   u.meter(card,100*(1-left/d[2]),'Прогресс обучения');
+   u.item('wallet','Стоимость в месяц',p.study.freeUntil>day?'Стипендия':fmt(d[3]));
+  }else{
+   u.hero('Образование',educationName(r),'Увлечение · '+p.interest,'education');
+   if(age>=18&&age<65)u.item('book','Планы',s.wish==='study'?'Хочет изучать · '+careerById(s.track).field:s.nextStudy>day?'Учёба отложена':'Пока нет планов на учёбу')
+  }
  }
-};
+}

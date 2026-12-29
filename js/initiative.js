@@ -5,7 +5,7 @@ function aspiration(r){
  const p=profile(r),s=intentOf(r);
  if(!s.track){
   const pool=intentFields[p.interest]||['it','management'];
-  s.track=careerCurrent(r)?.t.id||pick(pool);
+  s.track=careerCurrent(r)?.t.id||pick(Math.random()<.75?pool:careerTracks.map(t=>t.id));
  }
  return careerById(s.track)
 }
@@ -36,7 +36,7 @@ function monthlyInitiatives(){
  const world=systems(),m=expenseMonth();if(world.intentMonth===m)return;world.intentMonth=m;
  const changes=[];
  for(const [id,r] of personList()){
-  const a=personAge(r);if(a<18||a>=65||employed(id))continue;
+  const a=personAge(r);if(a<18||a>=65)continue;
   const p=profile(r),s=intentOf(r),j=careerCurrent(r),state=careerStatus(r);
   if(!p.study&&!p.degrees.length&&!s.wish&&day>=(s.nextStudy||0)&&(a<=22||s.nextStudy||a<50&&Math.random()<(p.trait==='Амбициозный'?.05:.012))){
    aspiration(r);s.wish='study';s.since=day
@@ -46,7 +46,18 @@ function monthlyInitiatives(){
    const homes=propertyCatalog.filter(d=>d[3]>=householdPeople(id).length&&d[5]<=net&&cash>=d[5]*3&&d[5]!==housingInfo(id).cost);
    if(homes.length&&(a<25||householdPeople(id).length>housingInfo(id).capacity)){s.wish='move';s.home=homes[0][0];s.since=day}
   }
-  if(day<(s.searchAfter||0))continue;
+  if(!p.study&&!s.wish&&p.degrees.length&&p.degrees.length<3&&day>=(s.nextStudy??=day+1825)&&Math.random()<.015){
+   const candidates=careerTracks.filter(t=>careerLevel(r,t)<3);
+   if(candidates.length){s.track=pick(candidates).id;s.wish='study';s.since=day}
+  }
+  if(employed(id)||day<(s.searchAfter||0))continue;
+  if(!j&&p.degrees.length&&!careerGraduate(r)){
+   const t=careerTracks.find(t=>careerQualified(r,t)&&careerCanApply(r,t,0)&&careerPay(r,t,0)>salaryOf(r));
+   if(t&&day>=(s.specialistAfter||0)){
+    s.specialistAfter=day+180;
+    if(Math.random()<careerChance(r,t,0)){changes.push(()=>{setJob(r,t.roles[0][0],careerPay(r,t,0));quietAction(id,r,'Работа по специальности — '+jobOf(r),7)});continue}
+   }
+  }
   if(salaryOf(r)<=3000){
    if(p.degrees.length&&careerGraduate(r))continue;
    const basic=pick(careerBasicJobs.slice(0,5));s.searchAfter=day+60;
@@ -77,8 +88,8 @@ function intentDialog(q){
  }
  if(study){
   for(const type of ['course','college','university']){
-   const e=educationCatalog.find(x=>x[0]===type);if(!e[4].includes(t.field))continue;
-   option(type==='course'?'Курсы':e[1],e[2]/30+' мес. · '+fmt(e[3])+'/мес. · остаток '+signedRub(net-e[3]),()=>{p.study={type,field:t.field,end:day+e[2]};delete s.nextStudy;moodChange(r,type==='university'?10:6);return 'Начало обучения — '+t.field+'. После выпуска появится предложение о работе.'})
+   const e=educationCatalog.find(x=>x[0]===type);if(!e[4].includes(t.field)||t.required&&type!==t.required||['','course','college','university'].indexOf(type)<=careerLevel(r,t))continue;
+   option(type==='course'?'Курсы':e[1],e[2]/30+' мес. · '+fmt(e[3])+'/мес. · остаток '+signedRub(net-e[3]),()=>{p.study={type,field:t.field,end:day+e[2]};s.nextStudy=day+e[2]+1825;moodChange(r,type==='university'?10:6);return 'Начало обучения — '+t.field+'. После выпуска появится предложение о работе.'})
   }
   option('Пока без обучения','Обсудить снова через 3 года',()=>{s.nextStudy=day+1095;moodChange(r,-4);return 'Учёба отложена. Текущая работа сохранена.'})
  }else{
@@ -94,7 +105,7 @@ const intentShow=show;show=function(idx){
  if(!family.pendingLife&&(idx===undefined||idx===-100)&&day>=(systems().nextIntent||0)){
   const pending=personList().filter(([id,r])=>{
    const s=intentOf(r);if(!s.wish)return false;
-   if(personAge(r)>=65||personAge(r)<18||(s.wish==='study'?(profile(r).study||profile(r).degrees.length):(householdId(r)!==id||ownedHome(id)||systems().housing[id]||cash<propertyCatalog.find(h=>h[0]===s.home)[5]))){delete s.wish;return false}return true
+   if(personAge(r)>=65||personAge(r)<18||(s.wish==='study'?(profile(r).study||careerLevel(r,aspiration(r))===3):(householdId(r)!==id||ownedHome(id)||systems().housing[id]||cash<propertyCatalog.find(h=>h[0]===s.home)[5]))){delete s.wish;return false}return true
   }).sort((a,b)=>intentOf(a[1]).since-intentOf(b[1]).since);
   if(pending.length){const [id,r]=pending[0],s=intentOf(r);systems().nextIntent=day+150;return startEvent({q:{id,intent:s.wish,track:s.track,home:s.home},key:'initiative:'+s.wish,title:s.wish==='study'?'Планы на учёбу':'Время переехать'},id,r)}
  }

@@ -82,7 +82,7 @@ function careerEvent(q){
  if(q.careerAction==='graduate'){
   c=modal('Диплом получен',name+' завершил(а) обучение. Теперь доступны профильные вакансии.','Для: '+name+' · Образование');
   for(const key of q.tracks||[]){const track=careerById(key),j=careerCurrent(r);if(!track)continue;if(j?.t===track&&!j.legacy){const pay=careerPay(r,track,j.rank);if(pay>salaryOf(r))add('Подтвердить квалификацию · '+fmt(pay)+'/мес.',()=>{setJob(r,jobOf(r),pay);moodChange(r,5);return 'Диплом учтён работодателем. Зарплата: '+fmt(pay)+'/мес.'})}else if(careerCanApply(r,track,0))apply(track,0)}
-  add('Сохранить текущую работу',()=> 'Диплом сохранён. Профильную работу можно найти в разделе «Карьера».');
+  add('Сохранить текущую работу',()=> 'Диплом сохранён. К поиску профильной работы можно будет вернуться через три года.');
  }else if(q.careerAction==='apply'&&t){
   c=modal(q.rank?'Карьерный рост':'Собеседование',name+' претендует на должность в сфере «'+t.field+'». Стаж: '+careerTime(careerRealDays(r,t))+'.',actor);
   if(careerCanApply(r,t,q.rank))apply(t,q.rank);
@@ -103,7 +103,7 @@ function careerEvent(q){
  }else{c=modal('Карьера','Предложение больше недоступно.',actor);add('Продолжить',()=> 'Без изменений.')}
  // Resolved events must reconstruct even when their job/degree has already changed.
  if(result){buttonTo(c,result.choice,()=>{});return}
- for(const [label,fn] of options)buttonTo(c,label,()=>{if(result)return;const money=cash,i=familyIncome(),e=familyExpense();const story=fn();if(q.degree)cstate.handled[q.degree]=true;lifeLog(r,story);familySignature='';finish(c,{textContent:label},cash-money,familyIncome()-i,familyExpense()-e,story)});
+ for(const [label,fn] of options)buttonTo(c,label,()=>{if(result)return;const money=cash,i=familyIncome(),e=familyExpense();const story=fn();if(q.degree){cstate.handled[q.degree]=true;intentOf(r).specialistAfter=day+(label.startsWith('Сохранить')?1095:90)}lifeLog(r,story);familySignature='';finish(c,{textContent:label},cash-money,familyIncome()-i,familyExpense()-e,story)});
  save()
 }
 const careerDispatch=dispatchEvent;dispatchEvent=function(q){return q.careerAction?careerEvent(q):careerDispatch(q)};
@@ -116,36 +116,6 @@ const careerShow=show;show=function(idx){
  return careerShow(idx)
 };
 const careerBasicJobs=[{name:'Сборщик заказов',pay:32000},{name:'Курьер',pay:30000},{name:'Кассир',pay:34000},{name:'Колл центр',pay:36000},{name:'Разнорабочий',pay:40000},{name:'Продавец',pay:38000},{name:'Бариста',pay:40000},{name:'Слесарь',pay:55000}];
-educationTabs.push(['career','Карьера','business']);
-const careerEduMenu=educationMenu;educationMenu=function(id='root',tab='overview'){
- if(tab!=='career'){careerEduMenu(id,tab);if(tab==='overview'){const c=document.querySelector('.managementUI .choices');const choices=personList();const actual=choices.find(x=>x[0]===id)||choices[0];if(c&&actual&&personAge(actual[1])>=18)c.append(buttonTo(document.createDocumentFragment(),'Карьера и вакансии',()=>educationMenu(actual[0],'career')))}return}
- careerMenu(id)
-};
-function careerMenu(id='root',selected){
- const people=personList();const person=people.find(x=>x[0]===id)||people[0];const u=managementPanel('Образование','education',educationTabs,'career',tab=>educationMenu(person?.[0],tab));
- u.heading('Карьера');if(!person){u.note('Нет живых персонажей.');return}id=person[0];const r=person[1],j=careerCurrent(r),age=personAge(r),assigned=employed(id);
- u.select('Персонаж',people.map(([i,x])=>[i,personLabel(x)+' · '+personAge(x)+' лет']),id,i=>careerMenu(i));
- u.hero('Текущая работа',jobOf(r)||'Нет работы',fmt(salaryOf(r))+'/мес.'+(j?' · стаж '+careerTime(careerRealDays(r,j.t)):''),'business');
- if(age<18||age>=65){u.note(age<18?'Поиск работы с 18 лет.':'Персонаж на пенсии.');return}
- if(assigned){u.note('Персонаж работает в семейном предприятии. Чтобы искать другую работу, сначала освободите его должность.');return}
- const t=careerById(selected)||j?.t||careerTracks.find(t=>careerQualified(r,t))||careerTracks[0];
- u.select('Профессиональное направление',careerTracks.map(t=>[t.id,t.field+(careerQualified(r,t)?' · диплом':'')]),t.id,k=>careerMenu(id,k));
- const qualification=careerQualified(r,t),required=t.required&&!qualification;
- const ent=u.item('diploma',qualification?'Профильное образование':'Без профильного диплома',required?'Требуется университет':qualification?['','Курсы: ускоряют продвижение','Колледж: ускоряет продвижение','Университет: самый быстрый рост'][careerLevel(r,t)]:'Можно начать без диплома, но продвижение займёт дольше');
- u.row(ent,'Оплата от полной ставки',[75,85,92,100][careerLevel(r,t)]+'%');
- if(!qualification)u.actions(ent,[u.button('Выбрать обучение',()=>educationMenu(id,'programs'),{icon:'education'})]);
- const target=careerTarget(r,t),state=careerStatus(r);
- for(let rank=0;rank<t.roles.length;rank++){
-  const name=t.roles[rank][0],pay=careerPay(r,t,rank),owned=j?.t===t&&!j.legacy&&j.rank===rank,need=careerNeed(r,t,rank),wait=Math.max(0,need-careerDays(r,t)),cool=Math.max(0,(state.retry[t.id]||0)-day);
-  const e=u.item('business',name,fmt(pay)+'/мес.',owned?'Текущая':rank===target?'Следующая':'');
-  if(rank>0){u.row(e,'Требуемый стаж',careerTime(need));if(state.credits[t.id])u.row(e,'Зачёт за проекты',careerTime(state.credits[t.id]));}
-  if(owned)continue;
-  if(rank===target){if(required)u.row(e,'Условие','Высшее образование');else if(wait)u.meter(e,100*careerDays(r,t)/need,'Осталось '+careerTime(wait));else if(cool)u.row(e,'Повторная попытка',Math.ceil(cool/30)+' мес.');else if(careerCanApply(r,t,rank))u.actions(e,[u.button((rank?'Просить повышение':'Откликнуться')+' · '+Math.round(careerChance(r,t,rank)*100)+'%',()=>careerStart({id,careerAction:'apply',track:t.id,rank},rank?'Карьерный рост':'Собеседование'),{primary:true})])}
- }
- u.section('Смена работы без образования');
- const basic=u.item('search','Обычные вакансии','Подработка и рабочие профессии');const sel=document.createElement('select');sel.className='mgField';sel.setAttribute('aria-label','Обычные вакансии');for(const j of careerBasicJobs.filter(z=>z.name!==jobOf(r)))sel.add(new Option(j.name+' · '+fmt(j.pay)+'/мес.',j.name));basic.append(sel);u.actions(basic,[u.button('Откликнуться',()=>careerStart({id,careerAction:'basic',job:sel.value},'Поиск работы'),{disabled:!sel.options.length})]);
- const firm=u.item('business','Семейный бизнес',t.firms.map(k=>firmCatalog.find(f=>f[0]===k)?.[1]).filter(Boolean).join(', '));u.actions(firm,[u.button('К предприятиям',()=>businessMenu('businesses'))]);
-}
 const careerProfileDraw=drawStats;drawStats=function(){careerProfileDraw();const panel=$('statsPanel'),r=relativeRecord();if(panel.hidden||personAge(r)<18)return;const b=document.createElement('button');b.className='profileAction';b.innerHTML=iconUI('business')+' Карьера';b.onclick=()=>educationMenu(personId(r),'career');panel.querySelector('.profileAction')?.after(b)};
 // Business catalog expands with paths for each educational direction.
 const careerFirms=[
