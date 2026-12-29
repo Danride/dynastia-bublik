@@ -16,13 +16,49 @@ const firmCatalog=[
  ['hotel','Мини-отель',3200000,200000,620000,['Управляющий','Администратор','Работник отеля']]
 ];
 const educationCatalog=[
- ['college','Колледж',720,6500,['Торговля','Общепит','Строительство','Производство','Транспорт','Услуги','Творчество','IT','Медицина']],
- ['university','Университет',1440,14500,['IT','Медицина','Образование','Офис','Творчество','Строительство','Бизнес','Транспорт','Сельское хозяйство']],
- ['course','Профессиональные курсы',180,4500,['Торговля','Общепит','Строительство','Производство','Транспорт','Услуги','IT','Творчество','Интернет','Офис','Сельское хозяйство','Бизнес']]
+ ['college','Колледж',720,65000,['Торговля','Общепит','Строительство','Производство','Транспорт','Услуги','Творчество','IT','Медицина']],
+ ['university','Университет',1440,150000,['IT','Медицина','Образование','Офис','Творчество','Строительство','Бизнес','Транспорт','Сельское хозяйство']],
+ ['course','Профессиональные курсы',180,25000,['Торговля','Общепит','Строительство','Производство','Транспорт','Услуги','IT','Творчество','Интернет','Офис','Сельское хозяйство','Бизнес']]
 ];
 /* Recurring tariffs are increased once at load time. Saved base amounts remain intact. */
 for(const d of propertyCatalog){d[4]=monthlyCost(d[4]);d[5]=monthlyCost(d[5])}
-for(const d of educationCatalog)d[3]=monthlyCost(d[3]);
+// Full-program tuition in rubles: course, college, university.
+// School expenses are separate. Fixed training contracts are not inflated by household tariffs.
+const tuitionByField={
+ 'IT':[30000,80000,190000], 'Медицина':[null,null,240000],
+ 'Экономика':[25000,65000,155000], 'Юриспруденция':[null,null,180000],
+ 'Образование':[null,null,120000], 'Строительство':[27000,75000,175000],
+ 'Дизайн':[28000,70000,160000], 'Кулинария':[20000,50000,120000],
+ 'Автомеханика':[26000,70000,160000], 'Менеджмент':[24000,60000,145000],
+ 'Электротехника':[29000,80000,185000], 'Сельское хозяйство':[22000,55000,130000]
+};
+const tuitionAliases={'Творчество':'Дизайн','Офис':'Экономика','Транспорт':'Автомеханика','Услуги':'Автомеханика','Производство':'Электротехника','Общепит':'Кулинария','Торговля':'Менеджмент','Интернет':'IT','Бизнес':'Менеджмент'};
+function educationProgram(type,field){
+ const d=educationCatalog.find(x=>x[0]===type);if(!d)return null;
+ const i=['course','college','university'].indexOf(type);
+ return {type,field,duration:d[2],price:tuitionByField[tuitionAliases[field]||field]?.[i]??d[3]};
+}
+function startEducation(r,type,field){
+ const quote=educationProgram(type,field);
+ profile(r).study={type,field,start:day,end:day+quote.duration,price:quote.price,duration:quote.duration};
+}
+function studyContract(study){
+ const quote=educationProgram(study.type,study.field);if(!quote)return null;
+ // Old saves had only an end date. Apply the new tariff to the remaining term,
+ // preserving the scheduled graduation and any scholarship already promised.
+ const duration=study.duration>0?study.duration:quote.duration;
+ return {...quote,price:study.price>0?study.price:quote.price,duration,start:study.start??study.end-duration,end:study.end,freeUntil:study.freeUntil||0};
+}
+function tuitionMonthly(quote,d=day){
+ const date=gameDate(d),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+ return quote.price/quote.duration*days;
+}
+function studyMonthly(study){
+ const c=studyContract(study);return c&&day<c.end&&day>=c.freeUntil?tuitionMonthly(c):0;
+}
+function tuitionRemaining(study){
+ const c=studyContract(study);return c?c.price*Math.max(0,c.end-Math.max(day,c.start,c.freeUntil))/c.duration:0;
+}
 for(const d of firmCatalog)d[3]=monthlyCost(d[3]);
 const traitList=['Амбициозный','Ленивый','Щедрый','Жадный','Трудолюбивый','Творческий','Спокойный','Экономный','Добрый'];
 const traitRules={'Амбициозный':{cost:1.04,exp:1.35},'Ленивый':{cost:1,exp:.65},'Щедрый':{cost:1.15,exp:1},'Жадный':{cost:.82,exp:1},'Трудолюбивый':{cost:1,exp:1.3},'Творческий':{cost:1.08,exp:1.1},'Спокойный':{cost:.95,exp:1},'Экономный':{cost:.86,exp:1},'Добрый':{cost:1.06,exp:1}};
@@ -53,7 +89,7 @@ function monthlyExpenseFactor(p,label,month=expenseMonth()){
  return 1+variation*(x/4294967295*2-1);
 }
 const previousRows=expenseRows;
-expenseRows=function(r){let id=personId(r),h=householdId(r),p=profile(r),rows=previousRows(r).filter(([n])=>!['Коммунальные услуги','Аренда','У родителей (временно)','Жильё (оплачивает супруг)'].includes(n));let rules=traitRules[p.trait];rows=rows.map(([n,v])=>[n,['Еда','Одежда','Развлечения','Уход за собой'].includes(n)?Math.round(v*rules.cost):v]);const month=expenseMonth();rows=rows.map(([n,v])=>[n,Math.round(monthlyCost(v)*monthlyExpenseFactor(p,n,month))]);if(id===h){let hi=housingInfo(h);rows.push([hi.label,hi.cost]);}else if(personAge(r)>=18)rows.push(['Жильё (общий бюджет)',0]);if(p.study)rows.push(['Обучение',educationCatalog.find(e=>e[0]===p.study.type)[3]]);else if(personAge(r)>=7&&personAge(r)<18)rows.push(['Школа',monthlyCost(personAge(r)<12?2200:3500)]);for(let a of systems().properties)if(a.owner===id&&a.use!=='home'){let d=propertyCatalog.find(x=>x[0]===a.type);rows.push(['Содержание: '+d[1],d[4]])}for(let f of systems().firms)if(f.owner===id){let b=firmNumbers(f);rows.push(['Расходы: '+firmType(f)[1],b.cost+b.wages])}return rows};
+expenseRows=function(r){let id=personId(r),h=householdId(r),p=profile(r),rows=previousRows(r).filter(([n])=>!['Коммунальные услуги','Аренда','У родителей (временно)','Жильё (оплачивает супруг)'].includes(n));let rules=traitRules[p.trait];rows=rows.map(([n,v])=>[n,['Еда','Одежда','Развлечения','Уход за собой'].includes(n)?Math.round(v*rules.cost):v]);const month=expenseMonth();rows=rows.map(([n,v])=>[n,Math.round(monthlyCost(v)*monthlyExpenseFactor(p,n,month))]);if(id===h){let hi=housingInfo(h);rows.push([hi.label,hi.cost]);}else if(personAge(r)>=18)rows.push(['Жильё (общий бюджет)',0]);if(p.study)rows.push(['Обучение',studyMonthly(p.study)]);else if(personAge(r)>=7&&personAge(r)<18)rows.push(['Школа',monthlyCost(personAge(r)<12?2200:3500)]);for(let a of systems().properties)if(a.owner===id&&a.use!=='home'){let d=propertyCatalog.find(x=>x[0]===a.type);rows.push(['Содержание: '+d[1],d[4]])}for(let f of systems().firms)if(f.owner===id){let b=firmNumbers(f);rows.push(['Расходы: '+firmType(f)[1],b.cost+b.wages])}return rows};
 function firmType(f){return firmCatalog.find(d=>d[0]===f.type)}
 function firmRolePay(f,i){return Math.round((i===0?30000:24000)*(1+.12*(f.level-1)))}
 function externalWorker(f,id){return f.externalStaff?.[id]||null}

@@ -89,7 +89,9 @@ function intentDialog(q){
  if(study){
   for(const type of ['course','college','university']){
    const e=educationCatalog.find(x=>x[0]===type);if(!e[4].includes(t.field)||t.required&&type!==t.required||['','course','college','university'].indexOf(type)<=careerLevel(r,t))continue;
-   option(type==='course'?'Курсы':e[1],e[2]/30+' мес. · '+fmt(e[3])+'/мес. · остаток '+signedRub(net-e[3]),()=>{p.study={type,field:t.field,end:day+e[2]};s.nextStudy=day+e[2]+1825;moodChange(r,type==='university'?10:6);return 'Начало обучения — '+t.field+'. После выпуска появится предложение о работе.'})
+   const quote=educationProgram(type,t.field),monthly=tuitionMonthly(quote);
+   const detail=fmt(quote.price)+' за программу · '+quote.duration/30+' мес. · ≈ '+fmt(monthly)+'/мес.'+(net<monthly?' · Дефицит бюджета '+fmt(monthly-net)+'/мес.':'');
+   option(type==='course'?'Курсы':e[1],detail,()=>{startEducation(r,type,t.field);s.nextStudy=day+quote.duration+1825;moodChange(r,type==='university'?10:6);return 'Начало обучения — '+t.field+'. Полная стоимость '+fmt(quote.price)+', оплата в течение всего срока. После выпуска появится предложение о работе.'})
   }
   option('Пока без обучения','Обсудить снова через 3 года',()=>{s.nextStudy=day+1095;moodChange(r,-4);return 'Учёба отложена. Текущая работа сохранена.'})
  }else{

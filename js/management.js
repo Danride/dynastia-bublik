@@ -113,10 +113,13 @@ function educationMenu(id='root',tab='overview'){
   if(s.last)u.item('history','Последнее решение',s.last)
  }else{
   if(p.study){
-   const d=educationCatalog.find(x=>x[0]===p.study.type),left=Math.max(0,p.study.end-day);
+   const d=educationCatalog.find(x=>x[0]===p.study.type),left=Math.max(0,p.study.end-day),quote=studyContract(p.study);
    const card=u.hero(d[1],p.study.field,Math.ceil(left/30)+' мес. до выпуска',programIcon(d[0]));
-   u.meter(card,100*(1-left/d[2]),'Прогресс обучения');
-   u.item('wallet','Стоимость в месяц',p.study.freeUntil>day?'Стипендия':fmt(d[3]));
+   u.meter(card,100*(1-left/quote.duration),'Прогресс обучения');
+   const fees=u.item('wallet','Оплата обучения',fmt(quote.price)+' за программу');
+   u.row(fees,'В месяц (текущий тариф)',fmt(studyMonthly(p.study)));
+   u.row(fees,'Осталось оплатить',fmt(tuitionRemaining(p.study)));
+   if(p.study.freeUntil>day)u.note('Действует ранее полученная стипендия.');
   }else{
    u.hero('Образование',educationName(r),'Увлечение · '+p.interest,'education');
    if(age>=18&&age<65)u.item('book','Планы',s.wish==='study'?'Хочет изучать · '+careerById(s.track).field:s.nextStudy>day?'Учёба отложена':'Пока нет планов на учёбу')

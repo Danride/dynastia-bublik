@@ -29,7 +29,7 @@ function openMainMenu(){
  // Preserve original history and reset action; clear the modal before invoking reset guard.
  menuRow('history','История рода','События всех поколений',()=>{observer.disconnect();managementClose();archive.click()});
  menuRow('restart','Новая игра','Текущий прогресс будет удалён',()=>{observer.disconnect();managementClose();$('newGame').click();const modalCard=$('eventStack').querySelector('.event');if(modalCard){modalCard.classList.add('newGameConfirm');const cancel=[...modalCard.querySelectorAll('button')].find(x=>x.textContent==='Отмена');if(cancel)cancel.onclick=()=>{$('eventStack').replaceChildren();openMainMenu()}}},true);
- const ver=document.createElement('small');ver.className='mainMenuVersion';ver.textContent='Версия 2026.12.30.4';u.c.append(ver);
+ const ver=document.createElement('small');ver.className='mainMenuVersion';ver.textContent='Версия 2026.12.30.5';u.c.append(ver);
  card.querySelector('.mgClose').addEventListener('click',()=>observer.disconnect());
 }
 summary.addEventListener('click',e=>{e.preventDefault();document.querySelector('header details').open=false;openMainMenu()});
