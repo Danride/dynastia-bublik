@@ -50,11 +50,12 @@ function managementPanel(name,icon,tabs,active,onTab){
  const meter=(e,percent,label)=>{const bar=make('div','mgMeter'),fill=make('i');fill.style.width=Math.max(0,Math.min(100,percent))+'%';bar.append(fill);e.append(bar,make('small','mgMeterLabel',label))};
  return {c,heading,section,note,button,hero,metrics,select,item,actions,row,meter};
 }
-const housingTabs=[['overview','Обзор','overview'],['market','Каталог','catalog'],['owned','Объекты','building']];
+const housingTabs=[['overview','Обзор','overview'],['owned','Объекты','building']];
 function housingMenu(id='root',tab='overview'){
+ if(!housingTabs.some(([key])=>key===tab))tab='overview';
  const choices=householdChoices();if(!choices.some(x=>x[0]===id))id=choices[0]?.[0];
  const u=managementPanel('Жильё','home',housingTabs,tab,t=>housingMenu(id,t));
- u.heading({overview:'Обзор жилья',market:'Каталог жилья',owned:'Недвижимость'}[tab]);
+ u.heading({overview:'Обзор жилья',owned:'Недвижимость'}[tab]);
  if(id===undefined){u.note('В семье пока нет взрослого, который может управлять жильём.');return}
  const s=systems(),hi=housingInfo(id),occupants=householdPeople(id).length,list=s.properties.filter(a=>a.owner===id);
  u.select('Семья / владелец',choices.map(([i,r])=>[i,personLabel(r)]),id,i=>housingMenu(i,tab));
@@ -66,13 +67,6 @@ function housingMenu(id='root',tab='overview'){
   const upkeep=props.filter(a=>a.use!=='home').reduce((n,a)=>n+propertyCatalog.find(d=>d[0]===a.type)[4],0);
   u.metrics([['Баланс',fmt(cash),'семейный','wallet'],['Объекты',String(props.length),'в собственности','building'],['Доход от аренды',fmt(rent),'/ мес.','up'],['Расходы на жильё',fmt(hi.cost+upkeep),'/ мес.','down']]);
   u.note('Когда семья захочет переехать или купить жильё, появится предложение.');
- }else if(tab==='market'){
-  u.note('Баланс: '+fmt(cash));
-  for(const d of propertyCatalog){
-   const e=u.item(propertyIcon(d[0]),d[1],d[3]+' мест · содержание '+fmt(d[4])+'/мес.');
-   u.row(e,'Покупка',fmt(d[2]));u.row(e,'Аренда / мес.',fmt(d[5]));u.row(e,'Доход от сдачи / мес.',fmt(d[6]));
-   e.append(Object.assign(document.createElement('small'),{className:'mgMeterLabel',textContent:'Залог при аренде: '+fmt(d[5])}));
-  }
  }else{
   if(!list.length)u.note('Нет купленной недвижимости.');
   for(const a of list){
