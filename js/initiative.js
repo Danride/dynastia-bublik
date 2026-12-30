@@ -83,7 +83,7 @@ function intentDialog(q){
  if(result){buttonTo(c,result.choice,()=>{});return}
  const net=familyIncome()-familyExpense();
  function option(label,detail,fn,disabled=false){
-  const b=buttonTo(c,label,()=>{if(result)return;const before=cash,oi=familyIncome(),oe=familyExpense();const story=fn();delete s.wish;s.last=story;s.lastDay=day;lifeLog(r,story);finish(c,b,cash-before,familyIncome()-oi,familyExpense()-oe,story)},disabled);
+  const b=buttonTo(c,label,()=>{if(result||disabled)return;const before=cash,oi=familyIncome(),oe=familyExpense();const story=fn();delete s.wish;s.last=story;s.lastDay=day;lifeLog(r,story);finish(c,b,cash-before,familyIncome()-oi,familyExpense()-oe,story)},disabled);
   const x=document.createElement('small');x.textContent=detail;b.append(x);b.classList.add('intentOption')
  }
  if(study){
@@ -91,7 +91,7 @@ function intentDialog(q){
    const e=educationCatalog.find(x=>x[0]===type);if(!e[4].includes(t.field)||t.required&&type!==t.required||['','course','college','university'].indexOf(type)<=careerLevel(r,t))continue;
    const quote=educationProgram(type,t.field),monthly=tuitionMonthly(quote);
    const detail=fmt(quote.price)+' за программу · '+quote.duration/30+' мес. · ≈ '+fmt(monthly)+'/мес.'+(net<monthly?' · Дефицит бюджета '+fmt(monthly-net)+'/мес.':'');
-   option(type==='course'?'Курсы':e[1],detail,()=>{startEducation(r,type,t.field);s.nextStudy=day+quote.duration+1825;moodChange(r,type==='university'?10:6);return 'Начало обучения — '+t.field+'. Полная стоимость '+fmt(quote.price)+', оплата в течение всего срока. После выпуска появится предложение о работе.'})
+   option(type==='course'?'Курсы':e[1],detail,()=>{startEducation(r,type,t.field);s.nextStudy=day+quote.duration+1825;moodChange(r,type==='university'?10:6);return 'Начало обучения — '+t.field+'. Полная стоимость '+fmt(quote.price)+', оплата в течение всего срока. После выпуска появится предложение о работе.'},cash<0)
   }
   option('Пока без обучения','Обсудить снова через 3 года',()=>{s.nextStudy=day+1095;moodChange(r,-4);return 'Учёба отложена. Текущая работа сохранена.'})
  }else{
@@ -165,7 +165,7 @@ function socialDialog(q){
  if(result){buttonTo(c,result.choice,()=>{});return}
  function choose(label,fn,disabled=false){
   const b=buttonTo(c,label,()=>{
-   if(result)return;const m=cash,i=familyIncome(),e=familyExpense();
+   if(result||disabled)return;const m=cash,i=familyIncome(),e=familyExpense();
    const story=fn();if(f)f.planAfter=day+365;else intentOf(r).dateAfter=day+(candidate?365:730);
    lifeLog(r,story);familySignature='';finish(c,b,cash-m,familyIncome()-i,familyExpense()-e,story)
   },disabled)
@@ -184,11 +184,11 @@ function socialDialog(q){
   choose('Прогулка · бесплатно',()=>spend(0,3));
   choose('Отложить',()=>{changeTension(pair,4);return 'Встречу перенесли.'})
  }else if(f){
-  if(q.social==='hire')choose('Нанять · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>hireExternal(f,q.slot)?'К команде присоединяется '+externalWorker(f,f.staff[q.slot]).name+'.':'Вакансия уже занята.');
+  if(q.social==='hire')choose('Нанять · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>hireExternal(f,q.slot)?'К команде присоединяется '+externalWorker(f,f.staff[q.slot]).name+'.':'Вакансия уже занята.',cash<firmRolePay(f,q.slot));
   else choose('Расширить · '+fmt(q.cost),()=>{cash-=q.cost;f.level++;return 'Уровень предприятия — '+f.level+'. Открылась новая вакансия.'},cash<q.cost);
   if(q.social==='hire'&&q.relative){
    const who=moodPerson(q.relative);
-   if(who)choose(personLabel(who[1])+' переходит в семейное дело · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>assignEmployee(f,q.slot,q.relative)?'Место занимает '+personLabel(who[1])+'.':'Вакансия уже занята.')
+   if(who)choose(personLabel(who[1])+' переходит в семейное дело · '+fmt(firmRolePay(f,q.slot))+'/мес.',()=>assignEmployee(f,q.slot,q.relative)?'Место занимает '+personLabel(who[1])+'.':'Вакансия уже занята.',cash<0)
   }
   choose('Оставить как есть',()=> 'План отложен на год.')
  }

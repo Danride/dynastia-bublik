@@ -187,7 +187,7 @@ function renderDrama(q){
   choice('Резко осудить родственника',()=>{all(-8);return 'Разговор превратился в семейную ссору.'});
  }
  const c=modal(dramaTitles[q.drama],text,'Для: '+people.map(([,p])=>personLabel(p)).join(', ')+' · '+(q.drama==='goal'||q.drama==='goalFollow'?'Амбиции':'Жизнь'));
- for(const o of opts){const b=buttonTo(c,o.label,()=>{if(result)return;const before=cash,oi=familyIncome(),oe=familyExpense();cash-=o.cost;const story=o.fn();
+ for(const o of opts){const b=buttonTo(c,o.label,()=>{if(result||!canPay(o.cost))return;const before=cash,oi=familyIncome(),oe=familyExpense();cash-=o.cost;const story=o.fn();
  if(q.token)moodState().queue=moodState().queue.filter(x=>x.token!==q.token);for(const [,p] of people)lifeLog(p,story);finish(c,b,cash-before,familyIncome()-oi,familyExpense()-oe,story)},o.cost>0&&cash<o.cost)}
  save()
 }

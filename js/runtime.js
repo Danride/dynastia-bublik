@@ -2,7 +2,8 @@
 function advanceGameDays(n){
  for(let k=0;k<n;k++){
   const date=gameDate(),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
-  cash+=(familyIncome()-familyExpense())/days;
+  cash+=(familyIncome()-familyExpense()+loanMonthly())/days;
+  loanTick();
   day++;daily();dailyRelatives();timelineStep(1);
  }
  expense=livingCost(null);

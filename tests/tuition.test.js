@@ -7,6 +7,7 @@ const dialog=read('initiative').slice(read('initiative').indexOf('function inten
 const arc=read('events').slice(read('events').indexOf('const arcs='),read('events').indexOf('contextScenes.push'))+read('events').slice(read('events').indexOf('function showArc(q)'),read('events').indexOf('const previousExpenseUI'));
 const ctx=vm.createContext({console,assert,Date,Math});
 vm.runInContext(`
+const canPay=price=>!(price>0)||cash>=price;
 let day=0,cash=1000000,active, result=null,gender='m',id='root',p={degrees:[],trait:'Спокойный',interest:'Техника'},familySignature='';
 const propertyCatalog=[],firmCatalog=[],monthlyCost=x=>x*1.5,profile=()=>p,gameDate=(d=day)=>new Date(Date.UTC(2027,0,1+d)),fmt=n=>Math.round(n)+' ₽',signedRub=fmt;
 const careerById=id=>({field:id==='medicine'?'Медицина':'IT',required:id==='medicine'?'university':null}),careerLevel=()=>0,personAge=()=>18,personId=()=>id,householdId=()=>id;

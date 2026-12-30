@@ -56,12 +56,12 @@ function showArc(q){
  const quote=q.chapter===2&&next===3&&q.arc!=='music'?educationProgram('college',q.arc==='art'?'Дизайн':'IT'):null;
  const costText=quote?' · '+fmt(quote.price)+' за программу · ≈ '+fmt(tuitionMonthly(quote))+'/мес.':'';
  const b=buttonTo(c,label+costText+(m?' · '+signedRub(m):''),()=>{
- if(result)return;const oldExpenses=familyExpense();cash+=m;let di=0;
+ if(result||!canPay(-m)||(quote&&cash<0))return;const oldExpenses=familyExpense();cash+=m;let di=0;
  if(q.chapter===0){p.interest={art:'Рисование',music:'Музыка',tech:'Техника'}[q.arc];p.arc={type:q.arc,next:next||3,due:day+1825}}
  else if(q.chapter===1){p.arc.next=next||3;p.arc.due=Math.max(day,r.born+18*365)}
  else{p.arc.next=3;if(next===3){if(q.arc==='music'){const before=salaryOf(r);setJob(r,'Звукорежиссёр',48000);di=48000-before}else if(!p.study){startEducation(r,'college',quote.field)}}}
  lifeLog(r,story);familySignature='';finish(c,b,m,di,familyExpense()-oldExpenses,story+(quote?' Полная стоимость — '+fmt(quote.price)+'.':''))
- },(m<0&&cash<-m)||(q.chapter===2&&next===3&&q.arc!=='music'&&!!p.study))}
+ },(!canPay(-m)||quote&&cash<0)||(q.chapter===2&&next===3&&q.arc!=='music'&&!!p.study))}
  save()
 }
 const previousExpenseUI=expenseRows;expenseRows=function(r){let rows=previousExpenseUI(r),p=profile(r);return p.study?.freeUntil>day?rows.filter(([name])=>name!=='Обучение'):rows};
