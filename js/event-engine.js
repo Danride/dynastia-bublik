@@ -9,6 +9,7 @@ function eventFlags(r){return profile(r).eventFlags??={}}
 function eventAgeRule(e,r){return personAge(r)}
 function eventEligible(r,key,title,once=false,period=LIFE_COOLDOWN,scope='person',repeat=false){
  const b=eventBook(),m=eventMemory(r),prev=m[key],norm=eventNormalized(title);
+ if(globalThis.DynastiaBlood?.ready)return !!DynastiaBlood.call('event_allowed',day,prev??-1,+(m['title:'+norm]!==undefined),+once,period,+repeat,b.dates[norm]??-1,systems().eventDates?.[title]??-1,WORLD_COOLDOWN,+b.recent.includes(norm),+(scope==='family'));
  if(prev!==undefined&&(once||day-prev<period))return false;
  if(once&&m['title:'+norm]!==undefined)return false;
  // Milestones and regular family transitions belong to one person's life, not to the world.
@@ -57,11 +58,19 @@ function renderPack(q){
   const chance=prob<1?happinessChance(r,prob):1;const suffix=prob<1?' · '+Math.round(chance*100)+'%':'';const min=Math.min(success.money||0,failure?.money||0);
   // Reserve enough for the largest possible cash expense.
   const b=buttonTo(c,label+suffix,()=>{
-   if(result||!canPay(-min))return;const won=chance===1||Math.random()<chance,x=won?success:failure;
-   const oldIncome=familyIncome(),oldExpense=familyExpense();cash+=x.money||0;
-   if(x.salary&&personAge(r)<65&&!employed(q.id)&&salaryOf(r)>3000)setJob(r,jobOf(r),Math.max(3000,salaryOf(r)+x.salary));
-   if(x.skill)profile(r).skill=clampStat(profile(r).skill+x.skill);
-   if(x.reputation&&firm)firm.reputation=Math.max(30,Math.min(120,firm.reputation+x.reputation));
+   if(result||!canPay(-min))return;const blood=globalThis.DynastiaBlood?.ready;
+   const won=chance===1||(blood?!!DynastiaBlood.call('roll',chance,Math.random()):Math.random()<chance),x=won?success:failure;
+   const oldIncome=familyIncome(),oldExpense=familyExpense();
+   const canSalary=personAge(r)<65&&!employed(q.id)&&salaryOf(r)>3000;
+   if(blood){
+    const [balance,pay,skill,rep]=DynastiaBlood.vectorN(4,'pack_effect',cash,salaryOf(r),profile(r).skill,firm?.reputation||0,x.money||0,x.salary||0,x.skill||0,x.reputation||0,+canSalary,+!!firm);
+    cash=balance;if(x.salary&&canSalary)setJob(r,jobOf(r),pay);if(x.skill)profile(r).skill=skill;if(x.reputation&&firm)firm.reputation=rep;
+   }else{
+    cash+=x.money||0;
+    if(x.salary&&canSalary)setJob(r,jobOf(r),Math.max(3000,salaryOf(r)+x.salary));
+    if(x.skill)profile(r).skill=clampStat(profile(r).skill+x.skill);
+    if(x.reputation&&firm)firm.reputation=Math.max(30,Math.min(120,firm.reputation+x.reputation));
+   }
    if(x.flag){eventFlags(r)[x.flag]=day;if(e.scope==='family')eventBook().familyFlags[x.flag]=day}
    if(x.next){eventBook().scheduled.push({id:q.id,event:x.next,due:day+365*(x.years||1),minAge:x.minAge||0,firm:q.firm,participants:q.participants||[]})}
    if(q.follow)eventBook().scheduled=eventBook().scheduled.filter(z=>!(z.id===q.id&&z.event===q.pack&&z.due===q.follow));
@@ -91,7 +100,7 @@ function eventLegacyContext(i,id,r){
  if(t==='Неожиданное наследство'&&eventPeople().length<2)return false;
  return true
 }
-function eventChooseWeighted(xs){let sum=xs.reduce((v,x)=>v+x.weight,0),n=Math.random()*sum;for(const x of xs){n-=x.weight;if(n<=0)return x}return xs.at(-1)}
+function eventChooseWeighted(xs){if(globalThis.DynastiaBlood?.ready)return xs[DynastiaBlood.weighted(xs.map(x=>x.weight),Math.random())];let sum=xs.reduce((v,x)=>v+x.weight,0),n=Math.random()*sum;for(const x of xs){n-=x.weight;if(n<=0)return x}return xs.at(-1)}
 const eventOnceTitles=new Set([...permanentTitles,'Первое слово','Первый школьный день','Первый друг','Первый блог','Пора съезжать','Первый школьный день','Неожиданное наследство']);
 function eventPick(id,r){
  const a=personAge(r),list=[],f=eventFirm(id),p=profile(r),add=(q,key,title,weight=1,once=false,period=LIFE_COOLDOWN,scope='person',repeat=false)=>{if(eventEligible(r,key,title,once,period,scope,repeat))list.push({q,key,title,weight})};

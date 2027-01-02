@@ -1,0 +1,1 @@
+Package { name: "dynastia", ffi: Ffi { symbols: ["*"] } }

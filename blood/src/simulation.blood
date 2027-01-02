@@ -1,0 +1,113 @@
+namespace dynastia
+fn bounded(x: f64, lo: f64, hi: f64) -> f64 { std.f64.max(lo, std.f64.min(hi, x)) }
+fn rounded(x: f64) -> f64 { std.f64.floor(x + 0.5) }
+@export("sim_version") pub fn sim_version() -> i32 { 1 }
+@export("sim_clamp") pub fn sim_clamp(x: f64) -> f64 { bounded(x, 0.0, 100.0) }
+@export("sim_round") pub fn sim_round(x: f64) -> f64 { rounded(x) }
+@export("sim_age") pub fn sim_age(base: f64, elapsed: f64) -> f64 { std.f64.max(0.0, base + std.f64.floor(elapsed / 365.0)) }
+@export("sim_interval") pub fn sim_interval(random: f64) -> f64 { 8.0 + random * 4.0 }
+@export("sim_chance") pub fn sim_chance(base: f64, mood: f64) -> f64 {
+    let bonus = if mood >= 80.0 { 0.10 } else if mood >= 60.0 { 0.05 } else if mood < 20.0 { -0.10 } else if mood < 40.0 { -0.05 } else { 0.0 }
+    bounded(base + bonus, 0.05, 0.95)
+}
+@export("sim_can_pay") pub fn sim_can_pay(cash: f64, price: f64) -> bool { price <= 0.0 || cash >= price }
+@export("sim_monthly") pub fn sim_monthly(base: f64) -> f64 { rounded(base * 1.5) }
+@export("sim_cash_day") pub fn sim_cash_day(cash: f64, income: f64, expense: f64, credit: f64, days: f64) -> f64 {
+    cash + (income - expense + credit) / days
+}
+@export("sim_credit_total") pub fn sim_credit_total(amount: f64, months: i32) -> f64 { rounded(amount * (if months == 12 { 1.15 } else { 1.25 })) }
+@export("sim_credit_amount") pub fn sim_credit_amount(cash: f64) -> f64 { bounded(std.f64.ceil((-cash + 10000.0) / 1000.0) * 1000.0, 20000.0, 300000.0) }
+@export("sim_credit_monthly") pub fn sim_credit_monthly(remaining: f64, arrears: f64, daily: f64, days: f64) -> f64 { std.f64.min(remaining, arrears + daily * days) }
+@export("sim_credit_tick") pub fn sim_credit_tick(cash: f64, remaining: f64, arrears: f64, daily: f64, mut out: [f64]) {
+    let due = std.f64.min(remaining, arrears + daily)
+    let paid = std.f64.min(due, std.f64.max(0.0, cash))
+    out[0] = cash - paid
+    out[1] = std.f64.max(0.0, remaining - paid)
+    out[2] = std.f64.max(0.0, due - paid)
+}
+@export("sim_tuition_monthly") pub fn sim_tuition_monthly(price: f64, duration: f64, days: f64) -> f64 { price / duration * days }
+@export("sim_tuition_remaining") pub fn sim_tuition_remaining(price: f64, duration: f64, end: f64, day: f64, start: f64, free_until: f64) -> f64 {
+    price * std.f64.max(0.0, end - std.f64.max(day, std.f64.max(start, free_until))) / duration
+}
+@export("sim_tuition") pub fn sim_tuition(field: i32, level: i32, fallback: f64) -> f64 {
+    let prices: [f64; 36] = [30000.0,80000.0,190000.0,0.0,0.0,240000.0,25000.0,65000.0,155000.0,0.0,0.0,180000.0,0.0,0.0,120000.0,27000.0,75000.0,175000.0,28000.0,70000.0,160000.0,20000.0,50000.0,120000.0,26000.0,70000.0,160000.0,24000.0,60000.0,145000.0,29000.0,80000.0,185000.0,22000.0,55000.0,130000.0]
+    if field < 0 || field >= 12 || level < 0 || level >= 3 { return fallback }
+    let price = prices[(field * 3 + level).to_u64()]
+    if price == 0.0 { fallback } else { price }
+}
+@export("sim_career_pay") pub fn sim_career_pay(base: f64, level: i32) -> f64 {
+    let factors: [f64; 4] = [0.75,0.85,0.92,1.0]
+    rounded(base * factors[level.to_u64()] / 1000.0) * 1000.0
+}
+@export("sim_career_need") pub fn sim_career_need(level: i32, rank: i32) -> f64 {
+    let levels: [f64; 16] = [0.0,1460.0,2920.0,5110.0,0.0,1095.0,2555.0,4380.0,0.0,913.0,2190.0,4015.0,0.0,730.0,1825.0,3650.0]
+    levels[(level * 4 + rank).to_u64()]
+}
+@export("sim_career_allowed") pub fn sim_career_allowed(age: f64, qualified: bool, days: f64, need: f64) -> bool { age >= 18.0 && age < 65.0 && qualified && days >= need }
+@export("sim_career_base_chance") pub fn sim_career_base_chance(level: i32, rank: i32) -> f64 {
+    let base: [f64; 8] = [0.68,0.75,0.80,0.85,0.65,0.68,0.70,0.72]
+    let offset: i32 = if rank == 0 { 0 } else { 4 }
+    base[(offset + level).to_u64()]
+}
+@export("sim_death_chance") pub fn sim_death_chance(age: f64) -> f64 {
+    if age < 80.0 { return 0.0 }
+    if age >= 105.0 { return 1.0 }
+    let chance: f64 = 0.0015
+    for _ in 0..(age - 80.0).to_u64() { chance = chance * 1.48 }
+    std.f64.min(0.18, chance)
+}
+@export("sim_firm_wage") pub fn sim_firm_wage(level: f64, slot: i32) -> f64 { rounded((if slot == 0 { 30000.0 } else { 24000.0 }) * (1.0 + 0.12 * (level - 1.0))) }
+@export("sim_worker_quality") pub fn sim_worker_quality(skill: f64, intellect: f64, multiplier: f64) -> f64 { (0.7 + skill / 200.0 + intellect / 350.0) * multiplier }
+@export("sim_firm_gross") pub fn sim_firm_gross(base: f64, level: f64, quality: f64, slots: f64, count: f64, rep: f64) -> f64 {
+    let rate = if count > 0.0 { std.f64.min(1.25, quality/slots) } else { 0.0 }
+    rounded(base * (1.0 + 0.65 * (level - 1.0)) * rate * (rep / 100.0))
+}
+@export("sim_firm_cost") pub fn sim_firm_cost(base: f64, level: f64) -> f64 { rounded(base * (1.0 + 0.30 * (level - 1.0))) }
+@export("sim_firm_bonus") pub fn sim_firm_bonus(base: f64, bonus: f64) -> f64 { rounded(base * (1.0 + bonus)) }
+@export("sim_person_tick") pub fn sim_person_tick(age: f64, n: f64, skill: f64, intellect: f64, experience: f64, rate: f64, changed: bool, working: bool, studying: bool, graduated: bool, mut out: [f64]) {
+    let new_skill = if changed { rounded(skill * 0.5) } else { skill }
+    let new_intellect = intellect
+    let new_experience = experience
+    if working && age >= 18.0 && age < 65.0 {
+        new_experience = new_experience + n / 30.0
+        new_skill = std.f64.min(100.0, new_skill + n / 60.0 * rate)
+    }
+    if age >= 7.0 && age < 18.0 { new_intellect = std.f64.min(100.0, new_intellect + n / 110.0) }
+    if studying { new_intellect = std.f64.min(100.0, new_intellect + n / 75.0) }
+    if graduated { new_skill = std.f64.min(100.0, new_skill + 12.0) }
+    out[0] = new_skill
+    out[1] = new_intellect
+    out[2] = new_experience
+}
+@overflow(wrap)
+@export("sim_expense_factor") pub fn sim_expense_factor(seed: u32, month: u32, label: u32, variation: f64) -> f64 {
+    let x = seed ^ (month * 0x9e3779b1) ^ (label * 0x85ebca6b)
+    x = (x ^ (x >> 16)) * 0x7feb352d
+    x = (x ^ (x >> 15)) * 0x846ca68b
+    x = x ^ (x >> 16)
+    1.0 + variation * (x.to_f64() / 4294967295.0 * 2.0 - 1.0)
+}
+@export("sim_event_allowed") pub fn sim_event_allowed(day: f64, prev: f64, title_seen: bool, once: bool, period: f64, repeat: bool, world: f64, old_world: f64, world_period: f64, recent: bool, family: bool) -> bool {
+    if prev >= 0.0 && (once || day-prev < period) { return false }
+    if once && title_seen { return false }
+    if !repeat && !once && ((world >= 0.0 && day-world < world_period) || (old_world >= 0.0 && day-old_world < world_period) || recent) { return false }
+    if family && world >= 0.0 && day-world < period { return false }
+    true
+}
+@export("sim_weighted") pub fn sim_weighted(weights: [f64], random: f64) -> i32 {
+    let sum = 0.0
+    for w in weights { sum = sum + w }
+    let n = random * sum
+    for i in 0..weights.len() {
+        n = n - weights[i]
+        if n <= 0.0 { return i.to_i32() }
+    }
+    weights.len().to_i32() - 1
+}
+@export("sim_pack_effect") pub fn sim_pack_effect(cash: f64, salary: f64, skill: f64, reputation: f64, money: f64, salary_delta: f64, skill_delta: f64, rep_delta: f64, can_salary: bool, has_firm: bool, mut out: [f64]) {
+    out[0] = cash + money
+    out[1] = if can_salary && salary_delta != 0.0 { std.f64.max(3000.0, salary + salary_delta) } else { salary }
+    out[2] = if skill_delta != 0.0 { std.f64.max(0.0, std.f64.min(100.0, skill + skill_delta)) } else { skill }
+    out[3] = if has_firm && rep_delta != 0.0 { std.f64.max(30.0, std.f64.min(120.0, reputation + rep_delta)) } else { reputation }
+}
+@export("sim_roll") pub fn sim_roll(chance: f64, random: f64) -> bool { random < chance }

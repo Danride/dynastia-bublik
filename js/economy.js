@@ -1,12 +1,12 @@
 /* A family-wide credit belongs to the dynasty and survives its founder. */
-function canPay(price){return !(price>0)||cash>=price}
+function canPay(price){return (globalThis.DynastiaBlood?.ready?!!DynastiaBlood.call('can_pay',cash,price):(!(price>0)||cash>=price))}
 function creditState(){return systems().credit??={after:0,loan:null}}
 function activeLoan(){const l=systems().credit?.loan;return l&&l.remaining>0?l:null}
 function creditPayer(){const people=eventPeople();return people.find(([,r])=>personAge(r)>=18)||people[0]}
 function loanMonthly(){
  const l=activeLoan();if(!l||!creditPayer())return 0;
  const date=gameDate(),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
- return Math.min(l.remaining,l.arrears+l.daily*days)
+ return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('credit_monthly',l.remaining,l.arrears,l.daily,days):(Math.min(l.remaining,l.arrears+l.daily*days)))
 }
 const debtExpenseRows=expenseRows;
 expenseRows=function(r){
@@ -18,9 +18,7 @@ function loanTick(){
  const l=activeLoan();if(!l)return;
  // Repay only with real money. Unpaid instalments become overdue instead of
  // reducing the loan while driving cash further negative.
- const due=Math.min(l.remaining,l.arrears+l.daily);
- const paid=Math.min(due,Math.max(0,cash));
- cash-=paid;l.remaining=Math.max(0,l.remaining-paid);l.arrears=Math.max(0,due-paid);
+ if(globalThis.DynastiaBlood?.ready){[cash,l.remaining,l.arrears]=DynastiaBlood.vector('credit_tick',cash,l.remaining,l.arrears,l.daily)}else{const due=Math.min(l.remaining,l.arrears+l.daily);const paid=Math.min(due,Math.max(0,cash));cash-=paid;l.remaining=Math.max(0,l.remaining-paid);l.arrears=Math.max(0,due-paid)}
  if(l.remaining<1e-7){
   const who=creditPayer();if(who)lifeLog(who[1],'Семейный кредит полностью погашен.');
   const s=creditState();s.loan=null;s.after=day+90;
@@ -28,7 +26,7 @@ function loanTick(){
  }
 }
 function creditQuote(amount,months){
- const total=Math.round(amount*(months===12?1.15:1.25));
+ const total=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('credit_total',amount,months):(Math.round(amount*(months===12?1.15:1.25))));
  return {amount,months,total,daily:total/(months*30)}
 }
 function creditDialog(q){
@@ -86,7 +84,7 @@ show=function(idx){
  if(!family.pendingLife&&(idx===undefined||idx===-100)&&cash<0){
   const s=creditState(),l=activeLoan(),who=creditPayer();
   if(who&&personAge(who[1])>=18&&day>=s.after&&(!l||l.arrears>0&&!l.extended)){
-   const [id,r]=who,q={id,credit:l?'restructure':'offer',amount:Math.min(300000,Math.max(20000,Math.ceil((-cash+10000)/1000)*1000))};
+   const [id,r]=who,q={id,credit:l?'restructure':'offer',amount:(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('credit_amount',cash):(Math.min(300000,Math.max(20000,Math.ceil((-cash+10000)/1000)*1000))))};
    return startEvent({q,title:l?'Просрочка по кредиту':'Кредитное предложение',key:'credit:'+q.credit},id,r)
   }
  }

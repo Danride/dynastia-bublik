@@ -1,9 +1,9 @@
 /* Happiness is the only visible personal stat. No passive decay or salary penalty. */
-const moodClamp=n=>Math.max(0,Math.min(100,Math.round(Number.isFinite(n)?n:70)));
+const moodClamp=n=>(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('clamp',DynastiaBlood.call('round',Number.isFinite(n)?n:70)):(Math.max(0,Math.min(100,Math.round(Number.isFinite(n)?n:70)))));
 function mood(r){const v=r?ensureStats(r):stats;return v[2]=moodClamp(v[2])}
 function moodChange(r,n){const v=r?ensureStats(r):stats,old=mood(r);v[2]=moodClamp(old+n);return v[2]-old}
 function moodLabel(n){return n>=80?'Счастлив':n>=60?'Доволен':n>=40?'Нейтрален':n>=20?'Несчастлив':'Кризис'}
-function happinessChance(r,base){const h=mood(r),bonus=h>=80?.10:h>=60?.05:h<20?-.10:h<40?-.05:0;return Math.max(.05,Math.min(.95,base+bonus))}
+function happinessChance(r,base){const h=mood(r),bonus=h>=80?.10:h>=60?.05:h<20?-.10:h<40?-.05:0;return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('chance',base,h):(Math.max(.05,Math.min(.95,base+bonus))))}
 function moodPerson(id){return eventPeople().find(([k])=>k===id)}
 function moodId(r){return r?personId(r):'root'}
 function moodPair(id,r,includeDivorced=false){
@@ -37,7 +37,7 @@ function applyPackMood(q,e,success,won){
 }
 const moodState=()=>systems().moodState??={tensions:{},queue:[],serial:0,nextGoals:0};
 function tension(pair){return moodState().tensions[pair.key]??0}
-function changeTension(pair,d){if(pair)moodState().tensions[pair.key]=Math.max(0,Math.min(100,tension(pair)+d))}
+function changeTension(pair,d){if(pair)moodState().tensions[pair.key]=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('clamp',tension(pair)+d):(Math.max(0,Math.min(100,tension(pair)+d))))}
 function scheduleDrama(q,years){const s=moodState();if(s.queue.some(x=>x.drama===q.drama&&x.id===q.id&&x.pairKey===q.pairKey))return;
  s.queue.push({...q,due:day+Math.round(365*years),token:++s.serial})}
 function activeGoal(id,r){

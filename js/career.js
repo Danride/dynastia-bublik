@@ -29,10 +29,10 @@ function careerDays(r,t){return Math.floor((careerStatus(r).days[t.id]||0)+(care
 function careerRealDays(r,t){return Math.floor(careerStatus(r).days[t.id]||0)}
 function careerTime(days){const m=Math.max(0,Math.floor(days/30));return (m>=12?Math.floor(m/12)+' г. ':'')+(m%12)+' мес.'}
 function careerLevel(r,t){const ds=careerDegrees(r,t);return ds.some(d=>d.type==='university')?3:ds.some(d=>d.type==='college')?2:ds.some(d=>d.type==='course')?1:0}
-function careerPay(r,t,rank){return Math.round(t.roles[rank][1]*[.75,.85,.92,1][careerLevel(r,t)]/1000)*1000}
-function careerNeed(r,t,rank){return [[0,1460,2920,5110],[0,1095,2555,4380],[0,913,2190,4015],[0,730,1825,3650]][careerLevel(r,t)][rank]}
-function careerAllowed(r,t,rank){return personAge(r)>=18&&personAge(r)<65&&(!t.required||careerQualified(r,t))&&careerDays(r,t)>=careerNeed(r,t,rank)}
-function careerChance(r,t,rank){return happinessChance(r,rank===0?[.68,.75,.80,.85][careerLevel(r,t)]:[.65,.68,.70,.72][careerLevel(r,t)])}
+function careerPay(r,t,rank){return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('career_pay',t.roles[rank][1],careerLevel(r,t)):(Math.round(t.roles[rank][1]*[.75,.85,.92,1][careerLevel(r,t)]/1000)*1000))}
+function careerNeed(r,t,rank){return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('career_need',careerLevel(r,t),rank):([[0,1460,2920,5110],[0,1095,2555,4380],[0,913,2190,4015],[0,730,1825,3650]][careerLevel(r,t)][rank]))}
+function careerAllowed(r,t,rank){return (globalThis.DynastiaBlood?.ready?!!DynastiaBlood.call('career_allowed',personAge(r),+(!t.required||careerQualified(r,t)),careerDays(r,t),careerNeed(r,t,rank)):(personAge(r)>=18&&personAge(r)<65&&(!t.required||careerQualified(r,t))&&careerDays(r,t)>=careerNeed(r,t,rank)))}
+function careerChance(r,t,rank){return happinessChance(r,(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('career_base_chance',careerLevel(r,t),rank):(rank===0?[.68,.75,.80,.85][careerLevel(r,t)]:[.65,.68,.70,.72][careerLevel(r,t)])))}
 function careerCurrent(r){return employed(personId(r))?null:careerJob(jobOf(r))}
 function careerTarget(r,t){const j=careerCurrent(r);if(j?.t===t&&!j.legacy)return j.rank<3?j.rank+1:null;return 0}
 function careerCanApply(r,t,rank){return !employed(personId(r))&&careerAllowed(r,t,rank)&&careerTarget(r,t)===rank&&day>=(careerStatus(r).retry[t.id]||0)}
@@ -135,7 +135,7 @@ function careerBusinessBonus(f){
  if(careerQualified(r,careerById('finance'))||(+slot===0&&careerQualified(r,careerById('management'))))saving+=.10;
  }return {output:Math.min(.25,output),saving:Math.min(.10,saving)}
 }
-const careerFirmNumbers=firmNumbers;firmNumbers=function(f){const n=careerFirmNumbers(f),b=careerBusinessBonus(f);const gross=Math.round(n.gross*(1+b.output)),cost=Math.round(n.cost*(1-b.saving));return {...n,gross,cost,net:gross-cost-n.wages,educationBonus:b}}
+const careerFirmNumbers=firmNumbers;firmNumbers=function(f){const n=careerFirmNumbers(f),b=careerBusinessBonus(f);const gross=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('firm_bonus',n.gross,b.output):(Math.round(n.gross*(1+b.output)))),cost=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('firm_bonus',n.cost,-b.saving):(Math.round(n.cost*(1-b.saving))));return {...n,gross,cost,net:gross-cost-n.wages,educationBonus:b}}
 
 function careerStaffTrack(f,slot){
  const role=firmType(f)[5][slot]||'Помощник';

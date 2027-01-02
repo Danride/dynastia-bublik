@@ -36,7 +36,7 @@ const tuitionAliases={'Творчество':'Дизайн','Офис':'Экон
 function educationProgram(type,field){
  const d=educationCatalog.find(x=>x[0]===type);if(!d)return null;
  const i=['course','college','university'].indexOf(type);
- return {type,field,duration:d[2],price:tuitionByField[tuitionAliases[field]||field]?.[i]??d[3]};
+ const fieldIndex=Object.keys(tuitionByField).indexOf(tuitionAliases[field]||field);return {type,field,duration:d[2],price:(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('tuition',fieldIndex,i,d[3]):(tuitionByField[tuitionAliases[field]||field]?.[i]??d[3]))};
 }
 function startEducation(r,type,field){
  const quote=educationProgram(type,field);
@@ -51,13 +51,13 @@ function studyContract(study){
 }
 function tuitionMonthly(quote,d=day){
  const date=gameDate(d),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
- return quote.price/quote.duration*days;
+ return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('tuition_monthly',quote.price,quote.duration,days):(quote.price/quote.duration*days));
 }
 function studyMonthly(study){
  const c=studyContract(study);return c&&day<c.end&&day>=c.freeUntil?tuitionMonthly(c):0;
 }
 function tuitionRemaining(study){
- const c=studyContract(study);return c?c.price*Math.max(0,c.end-Math.max(day,c.start,c.freeUntil))/c.duration:0;
+ const c=studyContract(study);return c?(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('tuition_remaining',c.price,c.duration,c.end,day,c.start,c.freeUntil):(c.price*Math.max(0,c.end-Math.max(day,c.start,c.freeUntil))/c.duration)):0;
 }
 for(const d of firmCatalog)d[3]=monthlyCost(d[3]);
 const traitList=['Амбициозный','Ленивый','Щедрый','Жадный','Трудолюбивый','Творческий','Спокойный','Экономный','Добрый'];
@@ -65,12 +65,12 @@ const traitRules={'Амбициозный':{cost:1.04,exp:1.35},'Ленивый'
 function systems(){return family.systems??={serial:0,properties:[],housing:{},firms:[],root:{},recent:[]}}
 function personId(r){return !r?'root':r===family.partner?'p':initRelative(r).uid}
 function personList(){return [['root',null],...(family.partner?[['p',family.partner]]:[]),...descendants().map(r=>[initRelative(r).uid,r])]}
-function personAge(r){return r?ageOf(r):baseAge+Math.floor(day/365)}
+function personAge(r){return r?ageOf(r):(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('age',baseAge,day):(baseAge+Math.floor(day/365)))}
 function personLabel(r){return r?r.name:personName}
 function jobOf(r){return r?r.job:job}
 function salaryOf(r){return r?(r.pay||0):income}
 function setJob(r,j,pay){if(r){r.job=j;r.pay=pay}else{job=j;income=pay}}
-function clampStat(n){return Math.max(0,Math.min(100,n))}
+function clampStat(n){return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('clamp',n):(Math.max(0,Math.min(100,n))))}
 function profile(r){let s=systems(),p=r?(r.progress??={}):s.root;p.trait??=r?.trait||pick(traitList);if(!traitRules[p.trait])p.trait=pick(traitList);if(r)r.trait=p.trait;p.interest??=pick(['Рисование','Спорт','Музыка','Техника','Чтение','Кулинария','Садоводство']);p.intellect??=35+Math.floor(Math.random()*31);p.skill??=0;p.degrees??=[];p.experience??=0;p.lastJob??=jobOf(r)||'';return p}
 function householdId(r){if(r&&personAge(r)<18){let parent=descendants().find(x=>x.children?.includes(r));return parent?householdId(parent):'root'}return personId(householdOwner(r))}
 function householdPeople(id){return personList().filter(([k,r])=>householdId(r)===id).map(([k,r])=>r)}
@@ -84,6 +84,7 @@ function expenseMonth(d=day){const date=gameDate(d);return date.getUTCFullYear()
 function monthlyExpenseFactor(p,label,month=expenseMonth()){
  const variation=variableExpenseRates[label];if(!variation)return 1;
  p.expenseSeed??=Math.floor(Math.random()*4294967296);
+ if(globalThis.DynastiaBlood?.ready)return DynastiaBlood.call('expense_factor',p.expenseSeed>>>0,month>>>0,Object.keys(variableExpenseRates).indexOf(label)+1,variation);
  let x=(p.expenseSeed^Math.imul(month,0x9e3779b1)^Math.imul(Object.keys(variableExpenseRates).indexOf(label)+1,0x85ebca6b))>>>0;
  x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);x=(x^(x>>>16))>>>0;
  return 1+variation*(x/4294967295*2-1);
@@ -91,7 +92,7 @@ function monthlyExpenseFactor(p,label,month=expenseMonth()){
 const previousRows=expenseRows;
 expenseRows=function(r){let id=personId(r),h=householdId(r),p=profile(r),rows=previousRows(r).filter(([n])=>!['Коммунальные услуги','Аренда','У родителей (временно)','Жильё (оплачивает супруг)'].includes(n));let rules=traitRules[p.trait];rows=rows.map(([n,v])=>[n,['Еда','Одежда','Развлечения','Уход за собой'].includes(n)?Math.round(v*rules.cost):v]);const month=expenseMonth();rows=rows.map(([n,v])=>[n,Math.round(monthlyCost(v)*monthlyExpenseFactor(p,n,month))]);if(id===h){let hi=housingInfo(h);rows.push([hi.label,hi.cost]);}else if(personAge(r)>=18)rows.push(['Жильё (общий бюджет)',0]);if(p.study)rows.push(['Обучение',studyMonthly(p.study)]);else if(personAge(r)>=7&&personAge(r)<18)rows.push(['Школа',monthlyCost(personAge(r)<12?2200:3500)]);for(let a of systems().properties)if(a.owner===id&&a.use!=='home'){let d=propertyCatalog.find(x=>x[0]===a.type);rows.push(['Содержание: '+d[1],d[4]])}for(let f of systems().firms)if(f.owner===id){let b=firmNumbers(f);rows.push(['Расходы: '+firmType(f)[1],b.cost+b.wages])}return rows};
 function firmType(f){return firmCatalog.find(d=>d[0]===f.type)}
-function firmRolePay(f,i){return Math.round((i===0?30000:24000)*(1+.12*(f.level-1)))}
+function firmRolePay(f,i){return (globalThis.DynastiaBlood?.ready?DynastiaBlood.call('firm_wage',f.level,i):(Math.round((i===0?30000:24000)*(1+.12*(f.level-1)))))}
 function externalWorker(f,id){return f.externalStaff?.[id]||null}
 function firmNumbers(f){
  let d=firmType(f),slots=d[5].length+(f.level-1),quality=0,wages=0,count=0;
@@ -99,9 +100,9 @@ function firmNumbers(f){
   let hire=externalWorker(f,id);
   if(hire){quality+=hire.quality||1.08;wages+=firmRolePay(f,+i);count++;continue}
   let r=eventPerson(id);if(id!=='root'&&!r)continue;
-  let p=profile(r);quality+=(.7+p.skill/200+p.intellect/350)*statMultiplier(r);wages+=firmRolePay(f,+i);count++;
+  let p=profile(r);quality+=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('worker_quality',p.skill,p.intellect,statMultiplier(r)):((.7+p.skill/200+p.intellect/350)*statMultiplier(r)));wages+=firmRolePay(f,+i);count++;
  }
- let rate=count?Math.min(1.25,quality/slots):0,gross=Math.round(d[4]*(1+.65*(f.level-1))*rate*(f.reputation/100)),cost=Math.round(d[3]*(1+.30*(f.level-1)));
+ let rate=count?Math.min(1.25,quality/slots):0,gross=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('firm_gross',d[4],f.level,quality,slots,count,f.reputation):(Math.round(d[4]*(1+.65*(f.level-1))*rate*(f.reputation/100)))),cost=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('firm_cost',d[3],f.level):(Math.round(d[3]*(1+.30*(f.level-1)))));
  return {gross,cost,wages,net:gross-cost-wages,count,slots};
 }
 function validFirmSlot(f,slot){return Number.isInteger(+slot)&&+slot>=0&&+slot<firmType(f)[5].length+f.level-1&&!f.staff[slot]}
@@ -122,7 +123,10 @@ function assignEmployee(f,slot,id){if(!validFirmSlot(f,slot)||employed(id))retur
 function releaseEmployee(f,slot){let id=f.staff[slot];if(!id)return;if(externalWorker(f,id)){delete f.externalStaff[id];delete f.staff[slot];return}let r=eventPerson(id);if(id==='root'||r){let p=profile(r),old=p.beforeFirm;setJob(r,old?.job||'Безработный',old?.pay??3000);delete p.beforeFirm}delete f.staff[slot]}
 function educationName(r){let p=profile(r),age=personAge(r);if(age<3)return 'Раннее детство';if(age<7)return 'Дошкольник';if(age<18)return 'Школа · '+Math.min(11,age-6)+' класс';return p.degrees.length?p.degrees.map(d=>educationCatalog.find(e=>e[0]===d.type)[1]+' ('+d.field+')').join(', '):'Среднее образование'}
 function eligibleJobs(r,age){let p=profile(r);return careerPool(age).filter(j=>{if(j.group==='Бизнес')return false;if(j.group==='Медицина'&&j.rank>=3||j.group==='Образование'&&j.rank>=1||j.name==='Юрист'||j.name==='Пилот')return p.degrees.some(d=>d.type==='university'&&d.field===j.group);if(j.rank>=2&&['IT','Медицина','Строительство','Офис','Производство','Транспорт'].includes(j.group))return p.degrees.some(d=>d.field===j.group)||p.experience>=36;return true})}
-function timelineStep(n){let s=systems();for(let a of s.properties){let r=eventPerson(a.owner);if(a.owner!=='root'&&!r){a.owner='root';if(a.use==='home')a.use='empty'}else if(a.use==='home'&&householdId(r)!==a.owner){let h=householdId(r);if(!ownedHome(h)){a.owner=h;delete s.housing[h]}else a.use='empty'}}let people=personList(),counts={};for(let [id,r] of people){let h=householdId(r);counts[h]=(counts[h]||0)+1}for(let [id,r] of people){let p=profile(r),a=personAge(r),v=r?ensureStats(r):stats,now=jobOf(r)||'';if(p.lastJob!==now){p.skill=Math.round(p.skill*.5);p.lastJob=now}if(a>=65&&!employed(id)&&jobOf(r)!=='Пенсионер')setJob(r,'Пенсионер',22000);if(a>=18&&a<65&&salaryOf(r)>3000&&now!=='Пенсионер'){let rate=traitRules[p.trait].exp;p.experience+=n/30;p.skill=Math.min(100,p.skill+n/60*rate)}if(a>=7&&a<18){p.intellect=Math.min(100,p.intellect+n/110);}if(p.study){p.intellect=Math.min(100,p.intellect+n/75);if(day>=p.study.end){let d=p.study;p.degrees.push({type:d.type,field:d.field});p.study=null;p.skill=Math.min(100,p.skill+12);v[2]=clampStat(v[2]+12);lifeLog(r,'Завершено обучение: '+educationCatalog.find(x=>x[0]===d.type)[1]+' · '+d.field)}}}
+function timelineStep(n){let s=systems();for(let a of s.properties){let r=eventPerson(a.owner);if(a.owner!=='root'&&!r){a.owner='root';if(a.use==='home')a.use='empty'}else if(a.use==='home'&&householdId(r)!==a.owner){let h=householdId(r);if(!ownedHome(h)){a.owner=h;delete s.housing[h]}else a.use='empty'}}let people=personList(),counts={};for(let [id,r] of people){let h=householdId(r);counts[h]=(counts[h]||0)+1}for(let [id,r] of people){let p=profile(r),a=personAge(r),v=r?ensureStats(r):stats,now=jobOf(r)||'';const changed=p.lastJob!==now;if(a>=65&&!employed(id)&&jobOf(r)!=='Пенсионер')setJob(r,'Пенсионер',22000);const working=salaryOf(r)>3000&&now!=='Пенсионер',studying=!!p.study,graduated=studying&&day>=p.study.end,rate=traitRules[p.trait].exp;
+ if(globalThis.DynastiaBlood?.ready){[p.skill,p.intellect,p.experience]=DynastiaBlood.vector('person_tick',a,n,p.skill,p.intellect,p.experience,rate,+changed,+working,+studying,+graduated)}
+ else{if(changed)p.skill=Math.round(p.skill*.5);if(a>=18&&a<65&&working){p.experience+=n/30;p.skill=Math.min(100,p.skill+n/60*rate)}if(a>=7&&a<18)p.intellect=Math.min(100,p.intellect+n/110);if(studying)p.intellect=Math.min(100,p.intellect+n/75);if(graduated)p.skill=Math.min(100,p.skill+12)}
+ p.lastJob=now;if(graduated){let d=p.study;p.degrees.push({type:d.type,field:d.field});p.study=null;v[2]=clampStat(v[2]+12);lifeLog(r,'Завершено обучение: '+educationCatalog.find(x=>x[0]===d.type)[1]+' · '+d.field)}}
  for(let f of s.firms){for(let [slot,id] of Object.entries(f.staff)){if(externalWorker(f,id))continue;let r=eventPerson(id);if((id!=='root'&&!r)||personAge(r)>=65){releaseEmployee(f,slot);if(id==='root'||r)setJob(r,'Пенсионер',22000);}else setJob(r,firmType(f)[5][slot]||'Помощник',firmRolePay(f,+slot))}}}
 function lifeLog(r,t){if(r)logLife(r,t);else{family.history??=[];family.history.push({day,text:personName+': '+t})}}
 function managementClose(){ $('eventStack').replaceChildren();syncPause();save();familySignature='';draw() }

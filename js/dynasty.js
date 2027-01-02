@@ -48,19 +48,19 @@ dynastyStep=function(){
   if(!family.founderDead){
    const a=personAge(null);
    if(a>=65&&job!=='Пенсионер'){job='Пенсионер';income=22000;family.history??=[];family.history.push({day,text:personName+' вышел(ла) на пенсию.'})}
-   if(a>=80){const chance=a>=105?1:Math.min(.18,.0015*Math.pow(1.48,a-80));if(Math.random()<chance)recordFounderDeath()}
+   if(a>=80){const chance=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('death_chance',a):(a>=105?1:Math.min(.18,.0015*Math.pow(1.48,a-80))));if(Math.random()<chance)recordFounderDeath()}
   }
   for(const r of descendants()){
    if(r.dead)continue;
    initRelative(r);
    const a=ageOf(r);
    if(a>=65&&r.job!=='Пенсионер'){r.job='Пенсионер';r.pay=22000;logLife(r,'Выход на пенсию');}
-   if(a>=80){const chance=a>=105?1:Math.min(.18,.0015*Math.pow(1.48,a-80));if(Math.random()<chance)recordDeath(r,personId(r))}
+   if(a>=80){const chance=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('death_chance',a):(a>=105?1:Math.min(.18,.0015*Math.pow(1.48,a-80))));if(Math.random()<chance)recordDeath(r,personId(r))}
   }
   if(family.partner&&!family.partner.dead){
    const r=family.partner,a=ageOf(r);
    if(a>=65&&r.job!=='Пенсионер'){r.job='Пенсионер';r.pay=22000;logLife(r,'Выход на пенсию')}
-   if(a>=80){const chance=a>=105?1:Math.min(.18,.0015*Math.pow(1.48,a-80));if(Math.random()<chance)recordDeath(r,'p')}
+   if(a>=80){const chance=(globalThis.DynastiaBlood?.ready?DynastiaBlood.call('death_chance',a):(a>=105?1:Math.min(.18,.0015*Math.pow(1.48,a-80))));if(Math.random()<chance)recordDeath(r,'p')}
    if(r.dead){r.status='widowed';family.widowed=true}
   }
  }
